@@ -4,6 +4,7 @@ name: Android APK
 
 on:
   push:
+    branches: [ main ]
   pull_request:
   workflow_dispatch:
 
@@ -30,11 +31,12 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Android SDK kur
-        uses: android-actions/setup-android@v3
-
-      - name: Gerekli SDK paketlerini kur
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Android SDK paketlerini kur
+        run: |
+          # GitHub runner'da Android SDK hazır gelir (ANDROID_HOME).
+          SDKMANAGER=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -n 1)
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Gradle kur ve önbelleğe al
         uses: gradle/actions/setup-gradle@v4
