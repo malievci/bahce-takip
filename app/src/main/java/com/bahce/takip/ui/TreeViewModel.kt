@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.bahce.takip.BahceApp
+import com.bahce.takip.data.MaintenanceRecord
 import com.bahce.takip.data.Tree
 import com.bahce.takip.data.TreePhoto
 import com.bahce.takip.data.TreeRepository
@@ -24,6 +25,12 @@ class TreeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun photos(treeId: Long) = repo.photos(treeId)
 
+    fun maintenance(treeId: Long) = repo.maintenance(treeId)
+
+    suspend fun getMaintenance(id: Long): MaintenanceRecord? = repo.getMaintenance(id)
+
+    suspend fun readExifDateTime(uri: Uri): String? = repo.readExifDateTime(uri)
+
     fun addTree(name: String, type: String, plantingDate: String?, coverUri: Uri?, onDone: () -> Unit) {
         viewModelScope.launch {
             runCatching { repo.addTree(name, type, plantingDate, coverUri) }
@@ -31,9 +38,37 @@ class TreeViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun addPhoto(treeId: Long, uri: Uri) {
+    fun updateTree(
+        tree: Tree,
+        name: String,
+        type: String,
+        plantingDate: String?,
+        coverUri: Uri?,
+        onDone: () -> Unit
+    ) {
         viewModelScope.launch {
-            runCatching { repo.addPhoto(treeId, uri) }
+            runCatching { repo.updateTree(tree, name, type, plantingDate, coverUri) }
+                .onSuccess { onDone() }
+        }
+    }
+
+    fun addPhoto(treeId: Long, uri: Uri, takenDate: String, dateSource: String, note: String?) {
+        viewModelScope.launch {
+            runCatching { repo.addPhoto(treeId, uri, takenDate, dateSource, note) }
+        }
+    }
+
+    fun saveMaintenance(record: MaintenanceRecord, onDone: () -> Unit) {
+        viewModelScope.launch {
+            runCatching { repo.saveMaintenance(record) }
+                .onSuccess { onDone() }
+        }
+    }
+
+    fun deleteMaintenance(record: MaintenanceRecord, onDone: () -> Unit) {
+        viewModelScope.launch {
+            runCatching { repo.deleteMaintenance(record) }
+                .onSuccess { onDone() }
         }
     }
 

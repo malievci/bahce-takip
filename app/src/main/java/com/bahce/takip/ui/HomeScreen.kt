@@ -16,6 +16,8 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -47,9 +49,12 @@ import java.io.File
 fun HomeScreen(
     vm: TreeViewModel,
     onAdd: () -> Unit,
-    onOpen: (Long) -> Unit
+    onOpen: (Long) -> Unit,
+    onEdit: (Long) -> Unit,
+    onSettings: () -> Unit
 ) {
     val trees by vm.trees.collectAsState()
+    var menuFor by remember { mutableStateOf<Tree?>(null) }
     var toDelete by remember { mutableStateOf<Tree?>(null) }
 
     Scaffold(
@@ -60,8 +65,11 @@ fun HomeScreen(
                     Text(
                         text = "v${BuildConfig.VERSION_NAME}",
                         style = MaterialTheme.typography.labelMedium,
-                        modifier = Modifier.padding(end = 16.dp)
+                        modifier = Modifier.padding(end = 4.dp)
                     )
+                    IconButton(onClick = onSettings) {
+                        Icon(Icons.Default.Settings, contentDescription = "Ayarlar")
+                    }
                 }
             )
         },
@@ -90,11 +98,33 @@ fun HomeScreen(
                     TreeCard(
                         tree = tree,
                         onClick = { onOpen(tree.id) },
-                        onLongClick = { toDelete = tree }
+                        onLongClick = { menuFor = tree }
                     )
                 }
             }
         }
+    }
+
+    menuFor?.let { tree ->
+        AlertDialog(
+            onDismissRequest = { menuFor = null },
+            title = { Text(tree.name) },
+            text = {
+                Column {
+                    TextButton(onClick = {
+                        menuFor = null
+                        onEdit(tree.id)
+                    }) { Text("Düzenle") }
+                    TextButton(onClick = {
+                        menuFor = null
+                        toDelete = tree
+                    }) { Text("Sil") }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { menuFor = null }) { Text("Vazgeç") }
+            }
+        )
     }
 
     toDelete?.let { tree ->

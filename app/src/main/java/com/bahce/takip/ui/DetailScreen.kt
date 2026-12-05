@@ -1,14 +1,18 @@
 package com.bahce.takip.ui
 
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,42 +27,69 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
+import com.bahce.takip.data.MaintenanceRecord
 import com.bahce.takip.data.Tree
 import com.bahce.takip.data.TreePhoto
+import com.bahce.takip.data.activeDueRecords
+import com.bahce.takip.data.daysUntil
+import com.bahce.takip.data.displayName
 import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
-fun DetailScreen(vm: TreeViewModel, treeId: Long, onBack: () -> Unit) {
+fun DetailScreen(
+    vm: TreeViewModel,
+    treeId: Long,
+    onBack: () -> Unit,
+    onEdit: () -> Unit,
+    onAddMaintenance: () -> Unit,
+    onOpenMaintenance: (Long) -> Unit,
+    initialTab: Int = 0
+) {
     val tree by vm.tree(treeId).collectAsState(initial = null)
     val photos by vm.photos(treeId).collectAsState(initial = emptyList())
+    val records by vm.maintenance(treeId).collectAsState(initial = emptyList())
     var viewing by remember { mutableStateOf<TreePhoto?>(null) }
+    var pendingUri by rememberSaveable { mutableStateOf<Uri?>(null) }
+    var tab by rememberSaveable { mutableIntStateOf(initialTab) }
+
+    val activeIds = remember(records) { activeDueRecords(records).map { it.id }.toSet() }
+    val upcoming = remember(records) { upcomingInfo(records) }
 
     val photoPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
     ) { uri ->
-        if (uri != null) vm.addPhoto(treeId, uri)
+        if (uri != null) pendingUri = uri
     }
 
     Scaffold(
@@ -69,16 +100,28 @@ fun DetailScreen(vm: TreeViewModel, treeId: Long, onBack: () -> Unit) {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
                     }
+                },
+                actions = {
+                    IconButton(onClick = onEdit) {
+                        Icon(Icons.Default.Edit, contentDescription = "Düzenle")
+                    }
                 }
             )
         },
         floatingActionButton = {
             FloatingActionButton(onClick = {
-                photoPicker.launch(
-                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                )
+                if (tab == 0) {
+                    photoPicker.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                    )
+                } else {
+                    onAddMaintenance()
+                }
             }) {
-                Icon(Icons.Default.Add, contentDescription = "Fotoğraf ekle")
+                Icon(
+                    Icons.Default.Add,
+                    contentDescription = if (tab == 0) "Fotoğraf ekle" else "Bakım kaydı ekle"
+                )
             }
         }
     ) { padding ->
@@ -90,22 +133,151 @@ fun DetailScreen(vm: TreeViewModel, treeId: Long, onBack: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             tree?.let { t ->
-                item(span = { GridItemSpan(maxLineSpan) }) {
+                item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
                     TreeHeader(t)
                 }
             }
-            items(photos, key = { it.id }) { photo ->
-                PhotoCell(
-                    photo = photo,
-                    onClick = { viewing = photo },
-                    onLongClick = { tree?.let { t -> vm.setCover(t, photo) } }
-                )
+
+            upcoming?.let { (text, overdue) ->
+                item(key = "upcoming", span = { GridItemSpan(maxLineSpan) }) {
+                    Text(
+                        text = text,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = if (overdue) MaterialTheme.colorScheme.error
+                        else MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(vertical = 4.dp)
+                    )
+                }
+            }
+
+            item(key = "tabs", span = { GridItemSpan(maxLineSpan) }) {
+                TabRow(selectedTabIndex = tab) {
+                    Tab(
+                        selected = tab == 0,
+                        onClick = { tab = 0 },
+                        text = { Text("Fotoğraflar (${photos.size})") }
+                    )
+                    Tab(
+                        selected = tab == 1,
+                        onClick = { tab = 1 },
+                        text = { Text("Bakım (${records.size})") }
+                    )
+                }
+            }
+
+            if (tab == 0) {
+                if (photos.isEmpty()) {
+                    item(key = "noPhotos", span = { GridItemSpan(maxLineSpan) }) {
+                        EmptyHint("Henüz fotoğraf yok. + ile ekleyebilirsiniz.")
+                    }
+                }
+                items(photos, key = { "p${it.id}" }) { photo ->
+                    PhotoCell(
+                        photo = photo,
+                        onClick = { viewing = photo },
+                        onLongClick = { tree?.let { t -> vm.setCover(t, photo) } }
+                    )
+                }
+            } else {
+                if (records.isEmpty()) {
+                    item(key = "noRecords", span = { GridItemSpan(maxLineSpan) }) {
+                        EmptyHint("Henüz bakım kaydı yok. + ile ekleyebilirsiniz.")
+                    }
+                }
+                items(
+                    records,
+                    key = { "m${it.id}" },
+                    span = { GridItemSpan(maxLineSpan) }
+                ) { record ->
+                    MaintenanceRow(
+                        record = record,
+                        active = record.id in activeIds,
+                        onClick = { onOpenMaintenance(record.id) }
+                    )
+                }
             }
         }
     }
 
     viewing?.let { photo ->
         PhotoViewer(photo = photo, onDismiss = { viewing = null })
+    }
+
+    pendingUri?.let { uri ->
+        AddPhotoDialog(
+            uri = uri,
+            vm = vm,
+            onSave = { takenDate, dateSource, note ->
+                vm.addPhoto(treeId, uri, takenDate, dateSource, note)
+                pendingUri = null
+            },
+            onCancel = { pendingUri = null }
+        )
+    }
+}
+
+/** En yakın bekleyen iş: ("Yaklaşan: Gübreleme, 12 gün sonra", gecikmiş mi). */
+private fun upcomingInfo(records: List<MaintenanceRecord>): Pair<String, Boolean>? {
+    val next = activeDueRecords(records).minByOrNull { it.nextDueDate.orEmpty() } ?: return null
+    val due = next.nextDueDate ?: return null
+    val days = daysUntil(due)
+    val name = displayName(next)
+    return when {
+        days < 0 -> "Gecikmiş: $name, ${-days} gün" to true
+        days == 0L -> "Yaklaşan: $name, bugün" to false
+        days == 1L -> "Yaklaşan: $name, yarın" to false
+        else -> "Yaklaşan: $name, $days gün sonra" to false
+    }
+}
+
+@Composable
+private fun EmptyHint(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp)
+    )
+}
+
+@Composable
+private fun MaintenanceRow(
+    record: MaintenanceRecord,
+    active: Boolean,
+    onClick: () -> Unit
+) {
+    Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(displayName(record), style = MaterialTheme.typography.titleMedium)
+                Text(formatDate(record.date), style = MaterialTheme.typography.bodySmall)
+            }
+            val detail = listOfNotNull(
+                record.productName?.takeIf { it.isNotBlank() },
+                record.dose?.takeIf { it.isNotBlank() }
+            ).joinToString(" · ")
+            if (detail.isNotEmpty()) {
+                Text(detail, style = MaterialTheme.typography.bodyMedium)
+            }
+            record.note?.takeIf { it.isNotBlank() }?.let { note ->
+                Text(note, style = MaterialTheme.typography.bodySmall)
+            }
+            record.nextDueDate?.let { next ->
+                val overdue = active && daysUntil(next) < 0
+                Text(
+                    text = if (overdue) "Sonraki: ${formatDate(next)} · Gecikmiş"
+                    else "Sonraki: ${formatDate(next)}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (overdue) MaterialTheme.colorScheme.error
+                    else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
     }
 }
 
@@ -166,8 +338,17 @@ private fun PhotoCell(
         Text(
             formatDate(photo.takenDate),
             style = MaterialTheme.typography.labelSmall,
-            modifier = Modifier.padding(4.dp)
+            modifier = Modifier.padding(start = 4.dp, top = 4.dp, end = 4.dp)
         )
+        photo.note?.takeIf { it.isNotBlank() }?.let { note ->
+            Text(
+                note,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 4.dp)
+            )
+        }
     }
 }
 
@@ -177,13 +358,34 @@ private fun PhotoViewer(photo: TreePhoto, onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        AsyncImage(
-            model = File(photo.filePath),
-            contentDescription = null,
-            contentScale = ContentScale.Fit,
+        Box(
             modifier = Modifier
                 .fillMaxSize()
+                .background(Color.Black)
                 .clickable { onDismiss() }
-        )
+        ) {
+            AsyncImage(
+                model = File(photo.filePath),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize()
+            )
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .background(Color(0x99000000))
+                    .padding(16.dp)
+            ) {
+                Text(
+                    formatDate(photo.takenDate),
+                    color = Color.White,
+                    style = MaterialTheme.typography.titleMedium
+                )
+                photo.note?.takeIf { it.isNotBlank() }?.let { note ->
+                    Text(note, color = Color.White, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
     }
 }

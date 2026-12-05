@@ -5,6 +5,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,8 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -23,39 +23,64 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import java.time.Instant
+import com.bahce.takip.data.Tree
+import kotlinx.coroutines.flow.first
+import java.io.File
 import java.time.LocalDate
-import java.time.ZoneOffset
+
+/** treeId null ise yeni ağaç, doluysa o ağacın düzenlenmesi. */
+@Composable
+fun TreeFormScreen(vm: TreeViewModel, treeId: Long?, onBack: () -> Unit) {
+    if (treeId == null) {
+        TreeForm(vm = vm, existing = null, onBack = onBack)
+    } else {
+        val existing by produceState<Tree?>(initialValue = null, treeId) {
+            value = vm.tree(treeId).first()
+        }
+        val loaded = existing
+        if (loaded == null) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
+            }
+        } else {
+            TreeForm(vm = vm, existing = loaded, onBack = onBack)
+        }
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AddTreeScreen(vm: TreeViewModel, onBack: () -> Unit) {
-    var name by remember { mutableStateOf("") }
-    var type by remember { mutableStateOf("") }
-    var dateIso by remember { mutableStateOf(LocalDate.now().toString()) }
-    var coverUri by remember { mutableStateOf<Uri?>(null) }
-    var showDatePicker by remember { mutableStateOf(false) }
+private fun TreeForm(vm: TreeViewModel, existing: Tree?, onBack: () -> Unit) {
+    var name by rememberSaveable { mutableStateOf(existing?.name ?: "") }
+    var type by rememberSaveable { mutableStateOf(existing?.type ?: "") }
+    var dateIso by rememberSaveable {
+        mutableStateOf(existing?.plantingDate ?: LocalDate.now().toString())
+    }
+    var coverUri by rememberSaveable { mutableStateOf<Uri?>(null) }
+    var showDatePicker by rememberSaveable { mutableStateOf(false) }
 
     val coverPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
-    ) { uri -> coverUri = uri }
+    ) { uri -> if (uri != null) coverUri = uri }
+
+    val preview: Any? = coverUri ?: existing?.coverPhotoPath?.let { File(it) }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Yeni ağaç") },
+                title = { Text(if (existing == null) "Yeni ağaç" else "Ağacı düzenle") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
@@ -102,12 +127,12 @@ fun AddTreeScreen(vm: TreeViewModel, onBack: () -> Unit) {
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(if (coverUri == null) "Kapak fotoğrafı seç" else "Kapak fotoğrafını değiştir")
+                Text(if (preview == null) "Kapak fotoğrafı seç" else "Kapak fotoğrafını değiştir")
             }
 
-            coverUri?.let { uri ->
+            if (preview != null) {
                 AsyncImage(
-                    model = uri,
+                    model = preview,
                     contentDescription = "Kapak önizleme",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
@@ -120,13 +145,24 @@ fun AddTreeScreen(vm: TreeViewModel, onBack: () -> Unit) {
 
             Button(
                 onClick = {
-                    vm.addTree(
-                        name = name.trim(),
-                        type = type.trim(),
-                        plantingDate = dateIso,
-                        coverUri = coverUri,
-                        onDone = onBack
-                    )
+                    if (existing == null) {
+                        vm.addTree(
+                            name = name.trim(),
+                            type = type.trim(),
+                            plantingDate = dateIso,
+                            coverUri = coverUri,
+                            onDone = onBack
+                        )
+                    } else {
+                        vm.updateTree(
+                            tree = existing,
+                            name = name.trim(),
+                            type = type.trim(),
+                            plantingDate = dateIso,
+                            coverUri = coverUri,
+                            onDone = onBack
+                        )
+                    }
                 },
                 enabled = name.isNotBlank(),
                 modifier = Modifier.fillMaxWidth()
@@ -137,30 +173,13 @@ fun AddTreeScreen(vm: TreeViewModel, onBack: () -> Unit) {
     }
 
     if (showDatePicker) {
-        val pickerState = rememberDatePickerState(
-            initialSelectedDateMillis = LocalDate.parse(dateIso)
-                .atStartOfDay(ZoneOffset.UTC)
-                .toInstant()
-                .toEpochMilli()
-        )
-        DatePickerDialog(
-            onDismissRequest = { showDatePicker = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    pickerState.selectedDateMillis?.let { millis ->
-                        dateIso = Instant.ofEpochMilli(millis)
-                            .atZone(ZoneOffset.UTC)
-                            .toLocalDate()
-                            .toString()
-                    }
-                    showDatePicker = false
-                }) { Text("Tamam") }
+        AppDatePickerDialog(
+            initialIso = dateIso,
+            onConfirm = {
+                dateIso = it
+                showDatePicker = false
             },
-            dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) { Text("Vazgeç") }
-            }
-        ) {
-            DatePicker(state = pickerState)
-        }
+            onDismiss = { showDatePicker = false }
+        )
     }
 }

@@ -1,6 +1,7 @@
 package com.bahce.takip.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -9,28 +10,74 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 
 @Composable
-fun AppNav() {
+fun AppNav(
+    openTreeId: Long? = null,
+    onOpenHandled: () -> Unit = {}
+) {
     val nav = rememberNavController()
     val vm: TreeViewModel = viewModel()
+    val treeArg = listOf(navArgument("treeId") { type = NavType.LongType })
+
+    // Bildirime dokunulunca ilgili ağacın bakım sekmesi açılır.
+    LaunchedEffect(openTreeId) {
+        if (openTreeId != null) {
+            nav.navigate("tree/$openTreeId?tab=1")
+            onOpenHandled()
+        }
+    }
 
     NavHost(navController = nav, startDestination = "home") {
         composable("home") {
             HomeScreen(
                 vm = vm,
                 onAdd = { nav.navigate("add") },
-                onOpen = { id -> nav.navigate("tree/$id") }
+                onOpen = { id -> nav.navigate("tree/$id") },
+                onEdit = { id -> nav.navigate("edit/$id") },
+                onSettings = { nav.navigate("settings") }
             )
         }
+        composable("settings") {
+            SettingsScreen(onBack = { nav.popBackStack() })
+        }
         composable("add") {
-            AddTreeScreen(vm = vm, onBack = { nav.popBackStack() })
+            TreeFormScreen(vm = vm, treeId = null, onBack = { nav.popBackStack() })
+        }
+        composable("edit/{treeId}", arguments = treeArg) { entry ->
+            TreeFormScreen(
+                vm = vm,
+                treeId = entry.arguments?.getLong("treeId"),
+                onBack = { nav.popBackStack() }
+            )
         }
         composable(
-            route = "tree/{treeId}",
-            arguments = listOf(navArgument("treeId") { type = NavType.LongType })
+            route = "tree/{treeId}?tab={tab}",
+            arguments = treeArg + navArgument("tab") {
+                type = NavType.IntType
+                defaultValue = 0
+            }
         ) { entry ->
+            val id = entry.arguments?.getLong("treeId") ?: 0L
             DetailScreen(
                 vm = vm,
+                treeId = id,
+                onBack = { nav.popBackStack() },
+                onEdit = { nav.navigate("edit/$id") },
+                onAddMaintenance = { nav.navigate("maintenance/$id/0") },
+                onOpenMaintenance = { recordId -> nav.navigate("maintenance/$id/$recordId") },
+                initialTab = entry.arguments?.getInt("tab") ?: 0
+            )
+        }
+        composable(
+            route = "maintenance/{treeId}/{recordId}",
+            arguments = listOf(
+                navArgument("treeId") { type = NavType.LongType },
+                navArgument("recordId") { type = NavType.LongType }
+            )
+        ) { entry ->
+            MaintenanceFormScreen(
+                vm = vm,
                 treeId = entry.arguments?.getLong("treeId") ?: 0L,
+                recordId = entry.arguments?.getLong("recordId") ?: 0L,
                 onBack = { nav.popBackStack() }
             )
         }
