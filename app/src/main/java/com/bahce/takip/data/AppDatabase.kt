@@ -8,8 +8,15 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [Tree::class, TreePhoto::class, MaintenanceRecord::class, ReminderLog::class],
-    version = 4,
+    entities = [
+        Tree::class,
+        TreePhoto::class,
+        MaintenanceRecord::class,
+        ReminderLog::class,
+        Species::class,
+        SpeciesTask::class
+    ],
+    version = 5,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -69,9 +76,54 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * v0.5.0: türler ve tür bakım şablonları. Ağaçlardaki mevcut yazılı türler
+         * otomatik olarak tür listesine taşınır, hiçbir veri kaybolmaz.
+         */
+        private val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `species` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`name` TEXT NOT NULL, " +
+                        "`latinName` TEXT, " +
+                        "`notes` TEXT, " +
+                        "`createdAt` INTEGER NOT NULL)"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `species_tasks` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`speciesId` INTEGER NOT NULL, " +
+                        "`type` TEXT NOT NULL, " +
+                        "`intervalValue` INTEGER NOT NULL, " +
+                        "`intervalUnit` TEXT NOT NULL, " +
+                        "`productName` TEXT, " +
+                        "`dose` TEXT, " +
+                        "FOREIGN KEY(`speciesId`) REFERENCES `species`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE CASCADE )"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_species_tasks_speciesId` " +
+                        "ON `species_tasks` (`speciesId`)"
+                )
+                db.execSQL("ALTER TABLE `trees` ADD COLUMN `speciesId` INTEGER")
+                db.execSQL(
+                    "INSERT INTO species (name, latinName, notes, createdAt) " +
+                        "SELECT MIN(TRIM(type)), NULL, NULL, " +
+                        "CAST(strftime('%s','now') AS INTEGER) * 1000 " +
+                        "FROM trees WHERE TRIM(type) <> '' GROUP BY LOWER(TRIM(type))"
+                )
+                db.execSQL(
+                    "UPDATE trees SET speciesId = " +
+                        "(SELECT s.id FROM species s WHERE LOWER(s.name) = LOWER(TRIM(trees.type))) " +
+                        "WHERE TRIM(type) <> ''"
+                )
+            }
+        }
+
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "bahce.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .build()
     }
 }

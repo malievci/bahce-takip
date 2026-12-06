@@ -37,7 +37,27 @@ fun AppNav(
             )
         }
         composable("settings") {
-            SettingsScreen(onBack = { nav.popBackStack() })
+            SettingsScreen(
+                onBack = { nav.popBackStack() },
+                onOpenSpecies = { nav.navigate("species") }
+            )
+        }
+        composable("species") {
+            SpeciesListScreen(
+                vm = vm,
+                onBack = { nav.popBackStack() },
+                onOpen = { id -> nav.navigate("species/$id") }
+            )
+        }
+        composable(
+            route = "species/{speciesId}",
+            arguments = listOf(navArgument("speciesId") { type = NavType.LongType })
+        ) { entry ->
+            SpeciesEditScreen(
+                vm = vm,
+                speciesId = entry.arguments?.getLong("speciesId") ?: 0L,
+                onBack = { nav.popBackStack() }
+            )
         }
         composable("add") {
             TreeFormScreen(vm = vm, treeId = null, onBack = { nav.popBackStack() })

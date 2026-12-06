@@ -1,5 +1,6 @@
 package com.bahce.takip.data
 
+import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -15,6 +16,7 @@ data class Tree(
     val type: String,
     val plantingDate: String?,
     val coverPhotoPath: String?,
+    val speciesId: Long? = null,
     val createdAt: Long = System.currentTimeMillis()
 )
 
@@ -94,4 +96,42 @@ data class ReminderLog(
     val recordId: Long,
     val kind: String,
     val sentAt: Long = System.currentTimeMillis()
+)
+
+/** Ağaç türü. Latince ad ve not isteğe bağlıdır. */
+@Entity(tableName = "species")
+data class Species(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val latinName: String? = null,
+    val notes: String? = null,
+    val createdAt: Long = System.currentTimeMillis()
+)
+
+/** Türe bağlı bakım şablonu: "her [intervalValue] [intervalUnit] [type]". */
+@Entity(
+    tableName = "species_tasks",
+    foreignKeys = [
+        ForeignKey(
+            entity = Species::class,
+            parentColumns = ["id"],
+            childColumns = ["speciesId"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ],
+    indices = [Index("speciesId")]
+)
+data class SpeciesTask(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val speciesId: Long,
+    val type: String,
+    val intervalValue: Int,
+    val intervalUnit: String,
+    val productName: String? = null,
+    val dose: String? = null
+)
+
+data class SpeciesWithCount(
+    @Embedded val species: Species,
+    val treeCount: Int
 )

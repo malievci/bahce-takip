@@ -1,0 +1,67 @@
+# Bahçe Takip: APK derleme workflow'u
+# Her push ve pull request'te debug APK derler, Actions > Artifacts altına koyar.
+name: Android APK
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Debug APK derle
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Kodu al
+        uses: actions/checkout@v4
+
+      - name: JDK 17 kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android SDK paketlerini kur
+        run: |
+          # GitHub runner'da Android SDK hazır gelir (ANDROID_HOME).
+          SDKMANAGER=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -n 1)
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Gradle kur ve önbelleğe al
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Sürüm bilgisini oku
+        id: version
+        run: |
+          VERSION=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Uygulama sürümü: $VERSION"
+
+      - name: APK derle
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
+
+      - name: APK'yı sürüm adıyla hazırla
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk "dist/BahceTakip-v${{ steps.version.outputs.version }}-debug.apk"
+
+      - name: APK'yı artifact olarak yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: BahceTakip-v${{ steps.version.outputs.version }}-debug
+          path: dist/*.apk
+          if-no-files-found: error
+          retention-days: 30

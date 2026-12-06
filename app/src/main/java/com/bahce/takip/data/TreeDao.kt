@@ -66,4 +66,51 @@ interface TreeDao {
 
     @Delete
     suspend fun deleteTree(tree: Tree)
+
+    // ---- Türler ----
+
+    @Query("SELECT * FROM species ORDER BY name COLLATE NOCASE")
+    fun observeSpecies(): Flow<List<Species>>
+
+    @Query(
+        "SELECT s.*, (SELECT COUNT(*) FROM trees t WHERE t.speciesId = s.id) AS treeCount " +
+            "FROM species s ORDER BY s.name COLLATE NOCASE"
+    )
+    fun observeSpeciesWithCount(): Flow<List<SpeciesWithCount>>
+
+    @Query("SELECT * FROM species WHERE id = :id")
+    suspend fun getSpecies(id: Long): Species?
+
+    @Insert
+    suspend fun insertSpecies(species: Species): Long
+
+    @Update
+    suspend fun updateSpecies(species: Species)
+
+    @Delete
+    suspend fun deleteSpecies(species: Species)
+
+    @Query("UPDATE trees SET speciesId = NULL, type = '' WHERE speciesId = :speciesId")
+    suspend fun clearTreesSpecies(speciesId: Long)
+
+    @Query("UPDATE trees SET type = :name WHERE speciesId = :speciesId")
+    suspend fun renameTreesSpecies(speciesId: Long, name: String)
+
+    @Query("SELECT * FROM trees WHERE speciesId = :speciesId")
+    suspend fun treesOfSpecies(speciesId: Long): List<Tree>
+
+    @Query("SELECT COUNT(*) FROM trees WHERE speciesId = :speciesId")
+    fun observeTreeCount(speciesId: Long): Flow<Int>
+
+    @Query("SELECT * FROM species_tasks WHERE speciesId = :speciesId ORDER BY id")
+    fun observeTasks(speciesId: Long): Flow<List<SpeciesTask>>
+
+    @Query("SELECT * FROM species_tasks WHERE speciesId = :speciesId ORDER BY id")
+    suspend fun listTasks(speciesId: Long): List<SpeciesTask>
+
+    @Upsert
+    suspend fun upsertTask(task: SpeciesTask): Long
+
+    @Delete
+    suspend fun deleteTask(task: SpeciesTask)
 }

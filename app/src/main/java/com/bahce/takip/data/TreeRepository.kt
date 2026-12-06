@@ -18,21 +18,41 @@ class TreeRepository(
 
     fun maintenance(treeId: Long) = dao.observeMaintenance(treeId)
 
+    fun species() = dao.observeSpecies()
+
+    fun speciesWithCount() = dao.observeSpeciesWithCount()
+
+    fun tasks(speciesId: Long) = dao.observeTasks(speciesId)
+
+    fun treeCount(speciesId: Long) = dao.observeTreeCount(speciesId)
+
     suspend fun readExifDateTime(uri: Uri): String? =
         withContext(Dispatchers.IO) { files.readExifDateTime(uri) }
 
-    suspend fun addTree(name: String, type: String, plantingDate: String?, coverUri: Uri?): Long =
-        withContext(Dispatchers.IO) {
-            val coverPath = coverUri?.let { files.copyFromUri(it) }
-            dao.insertTree(
-                Tree(name = name, type = type, plantingDate = plantingDate, coverPhotoPath = coverPath)
+    // ---- Ağaçlar ----
+
+    suspend fun addTree(
+        name: String,
+        species: Species?,
+        plantingDate: String?,
+        coverUri: Uri?
+    ): Long = withContext(Dispatchers.IO) {
+        val coverPath = coverUri?.let { files.copyFromUri(it) }
+        dao.insertTree(
+            Tree(
+                name = name,
+                type = species?.name.orEmpty(),
+                plantingDate = plantingDate,
+                coverPhotoPath = coverPath,
+                speciesId = species?.id
             )
-        }
+        )
+    }
 
     suspend fun updateTree(
         tree: Tree,
         name: String,
-        type: String,
+        species: Species?,
         plantingDate: String?,
         newCoverUri: Uri?
     ) = withContext(Dispatchers.IO) {
@@ -41,7 +61,8 @@ class TreeRepository(
         dao.updateTree(
             tree.copy(
                 name = name,
-                type = type,
+                type = species?.name.orEmpty(),
+                speciesId = species?.id,
                 plantingDate = plantingDate,
                 coverPhotoPath = newCover ?: oldCover
             )
@@ -51,6 +72,15 @@ class TreeRepository(
             files.delete(listOf(oldCover))
         }
     }
+
+    suspend fun deleteTree(tree: Tree) =
+        withContext(Dispatchers.IO) {
+            val paths = dao.photoPaths(tree.id) + listOfNotNull(tree.coverPhotoPath)
+            dao.deleteTree(tree) // fotoğraf ve bakım kayıtları CASCADE ile silinir
+            files.delete(paths)  // dosyalar ayrıca temizlenir
+        }
+
+    // ---- Fotoğraflar ----
 
     suspend fun addPhoto(
         treeId: Long,
@@ -70,6 +100,13 @@ class TreeRepository(
             )
         )
     }
+
+    suspend fun setCover(tree: Tree, photo: TreePhoto) =
+        withContext(Dispatchers.IO) {
+            dao.updateTree(tree.copy(coverPhotoPath = photo.filePath))
+        }
+
+    // ---- Bakım kayıtları ----
 
     suspend fun getMaintenance(id: Long): MaintenanceRecord? =
         withContext(Dispatchers.IO) { dao.getMaintenance(id) }
@@ -131,15 +168,91 @@ class TreeRepository(
             true
         }
 
-    suspend fun setCover(tree: Tree, photo: TreePhoto) =
+    // ---- Türler ve şablonlar ----
+
+    suspend fun getSpecies(id: Long): Species? =
+        withContext(Dispatchers.IO) { dao.getSpecies(id) }
+
+    /** Yeni türde eklenen satırın id'sini, mevcut türde aynı id'yi döner. */
+    suspend fun saveSpecies(species: Species): Long =
         withContext(Dispatchers.IO) {
-            dao.updateTree(tree.copy(coverPhotoPath = photo.filePath))
+            if (species.id == 0L) {
+                dao.insertSpecies(species)
+            } else {
+                dao.updateSpecies(species)
+                dao.renameTreesSpecies(species.id, species.name)
+                species.id
+            }
         }
 
-    suspend fun deleteTree(tree: Tree) =
+    /** Tür silinince ağaçlar silinmez, türsüz kalır. Şablonlar CASCADE ile silinir. */
+    suspend fun deleteSpecies(species: Species) =
         withContext(Dispatchers.IO) {
-            val paths = dao.photoPaths(tree.id) + listOfNotNull(tree.coverPhotoPath)
-            dao.deleteTree(tree) // fotoğraf kayıtları CASCADE ile silinir
-            files.delete(paths)  // dosyalar ayrıca temizlenir
+            dao.clearTreesSpecies(species.id)
+            dao.deleteSpecies(species)
         }
+
+    suspend fun taskCount(speciesId: Long): Int =
+        withContext(Dispatchers.IO) { dao.listTasks(speciesId).size }
+
+    suspend fun saveTask(task: SpeciesTask) =
+        withContext(Dispatchers.IO) { dao.upsertTask(task) }
+
+    suspend fun deleteTask(task: SpeciesTask) =
+        withContext(Dispatchers.IO) { dao.deleteTask(task) }
+
+    /** Türdeki tüm ağaçlara şablonlardan bakım kaydı ekler. */
+    suspend fun applyTemplates(speciesId: Long, start: LocalDate): ApplyResult =
+        withContext(Dispatchers.IO) {
+            val tasks = dao.listTasks(speciesId)
+            val trees = dao.treesOfSpecies(speciesId)
+            var added = 0
+            var skipped = 0
+            trees.forEach { tree ->
+                val (a, s) = applyTasks(tree.id, tasks, start)
+                added += a
+                skipped += s
+            }
+            ApplyResult(treeCount = trees.size, added = added, skipped = skipped)
+        }
+
+    /** Tek bir ağaca (örneğin yeni eklenen) türün şablonlarını uygular. */
+    suspend fun applyTemplatesToTree(treeId: Long, speciesId: Long, start: LocalDate): ApplyResult =
+        withContext(Dispatchers.IO) {
+            val (added, skipped) = applyTasks(treeId, dao.listTasks(speciesId), start)
+            ApplyResult(treeCount = 1, added = added, skipped = skipped)
+        }
+
+    /**
+     * Her şablon için: başlangıç tarihli kayıt ve (başlangıç + aralık) sonraki tarih oluşturur.
+     * Ağacın bu işlem için zaten bekleyen hatırlatıcısı varsa o şablon atlanır.
+     * Döner: (eklenen, atlanan)
+     */
+    private suspend fun applyTasks(
+        treeId: Long,
+        tasks: List<SpeciesTask>,
+        start: LocalDate
+    ): Pair<Int, Int> {
+        val active = activeDueRecords(dao.listMaintenance(treeId))
+        var added = 0
+        var skipped = 0
+        tasks.forEach { task ->
+            val candidate = MaintenanceRecord(
+                treeId = treeId,
+                type = task.type,
+                productName = task.productName,
+                dose = task.dose,
+                date = start.toString(),
+                nextDueDate = addInterval(start, task.intervalValue, task.intervalUnit).toString(),
+                note = "Tür şablonundan eklendi"
+            )
+            if (active.any { groupKey(it) == groupKey(candidate) }) {
+                skipped++
+            } else {
+                dao.upsertMaintenance(candidate)
+                added++
+            }
+        }
+        return added to skipped
+    }
 }

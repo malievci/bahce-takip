@@ -22,7 +22,7 @@ fun displayName(record: MaintenanceRecord): String {
     return if (type == MaintenanceType.DIGER && product.isNotEmpty()) "Diğer: $product" else type.label
 }
 
-private fun groupKey(r: MaintenanceRecord): String =
+fun groupKey(r: MaintenanceRecord): String =
     if (r.type == MaintenanceType.DIGER.name) {
         "DIGER:" + r.productName?.trim()?.lowercase().orEmpty()
     } else {

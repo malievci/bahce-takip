@@ -1,5 +1,45 @@
 # Değişiklik Notları
 
+## 0.6.0 (versionCode 6)
+
+Yeni:
+- Uygulama ikonu: mavi-yeşil gökyüzü ve tepe üzerinde, şapkalı, elinde kürek olan gölge (siluet) adam
+- İkon adaptif (her telefonun şekline uyar) ve Android 13+ temalı ikonu destekler
+- Açılış ekranı: uygulama sıfırdan açıldığında aynı görsel yaklaşık 2 saniye tam ekran gösterilir, sonra yumuşakça kapanır. Ekran döndürmede ve bildirimden geri dönüşte tekrar gösterilmez
+- Sistem açılış penceresi aynı ikon ve renkle uyumlu hale getirildi
+
+Teknik:
+- Tüm görseller vektör çizimdir (ic_launcher_background, ic_launcher_foreground, ic_splash_art), ek resim dosyası yoktur
+- Yeni bağımlılık: androidx.core:core-splashscreen
+
+Bilinen eksikler:
+- Metinler hâlâ kodda yazılı (strings.xml'e taşınacak)
+
+## 0.5.0 (versionCode 5)
+
+Yeni:
+- Ağaç formunda tür artık açılır listeden (combobox) seçilir. Listenin sonunda "+ Yeni tür ekle" vardır
+- Ayarlar > **Türler** ekranı: tür ekleme, düzenleme, silme. Her türün adı, Latince adı ve notu vardır
+- Tür adı yazılırken yerleşik katalogdan (yaklaşık 60 yaygın meyve ve süs ağacı) öneri çıkar, seçilince Latince ad otomatik dolar. Katalog internetsiz çalışır
+- Ağaç detayında türün Latince adı (italik) görünür
+- Tür bakım şablonları: işlem türü, sıklık (gün, hafta, ay, yıl), isteğe bağlı ürün ve doz
+- Topluca uygula: türdeki tüm ağaçlara şablonlardan bakım kaydı ve sonraki tarih eklenir. Başlangıç tarihi (son yapıldığı gün) seçilir. Bu işlem için zaten bekleyen hatırlatıcısı olan ağaçlar atlanır, sonuç özeti gösterilir
+- Yeni ağaç eklerken türün şablonu varsa "Hatırlatıcılar eklensin mi?" diye sorulur
+- Ağaç formu kaydırılabilir oldu
+
+Kurallar:
+- Bir türde aynı işlem için (Diğer hariç) tek şablon olabilir
+- Tür silinince ağaçlar ve bakım kayıtları silinmez, ağaçlar "Belirtilmedi"ye döner, şablonlar silinir
+- Tür adı değiştirilince o türdeki ağaçların tür adı da güncellenir
+
+Veri:
+- Veritabanı sürümü 5: `species` ve `species_tasks` tabloları, ağaca `speciesId` alanı
+- Mevcut ağaçlardaki yazılı türler (büyük/küçük harf farkı yok sayılarak) otomatik olarak tür listesine taşınır (migration 4 -> 5)
+
+Bilinen eksikler:
+- Yapay zeka ile fotoğraftan tür tanıma yok (API anahtarı gerektirdiği için kapsam dışı)
+- Metinler hâlâ kodda yazılı (strings.xml'e taşınacak)
+
 ## 0.4.0 (versionCode 4)
 
 Yeni:

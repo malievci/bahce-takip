@@ -44,6 +44,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -52,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -79,6 +81,10 @@ fun DetailScreen(
     val tree by vm.tree(treeId).collectAsState(initial = null)
     val photos by vm.photos(treeId).collectAsState(initial = emptyList())
     val records by vm.maintenance(treeId).collectAsState(initial = emptyList())
+    val speciesId = tree?.speciesId
+    val latinName by produceState<String?>(initialValue = null, speciesId) {
+        value = speciesId?.let { vm.getSpecies(it)?.latinName }
+    }
     var viewing by remember { mutableStateOf<TreePhoto?>(null) }
     var pendingUri by rememberSaveable { mutableStateOf<Uri?>(null) }
     var tab by rememberSaveable { mutableIntStateOf(initialTab) }
@@ -134,7 +140,7 @@ fun DetailScreen(
         ) {
             tree?.let { t ->
                 item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
-                    TreeHeader(t)
+                    TreeHeader(t, latinName)
                 }
             }
 
@@ -282,7 +288,7 @@ private fun MaintenanceRow(
 }
 
 @Composable
-private fun TreeHeader(tree: Tree) {
+private fun TreeHeader(tree: Tree, latinName: String?) {
     Column(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
         tree.coverPhotoPath?.let { path ->
             AsyncImage(
@@ -299,6 +305,13 @@ private fun TreeHeader(tree: Tree) {
         Text(tree.name, style = MaterialTheme.typography.headlineSmall)
         if (tree.type.isNotBlank()) {
             Text(tree.type, style = MaterialTheme.typography.bodyMedium)
+        }
+        if (!latinName.isNullOrBlank()) {
+            Text(
+                latinName,
+                style = MaterialTheme.typography.bodyMedium,
+                fontStyle = FontStyle.Italic
+            )
         }
         if (!tree.plantingDate.isNullOrBlank()) {
             Text(

@@ -1,0 +1,37 @@
+package com.bahce.takip
+
+import android.app.Application
+import com.bahce.takip.data.AppDatabase
+import com.bahce.takip.data.PhotoStorage
+import com.bahce.takip.data.SettingsRepository
+import com.bahce.takip.data.TreeRepository
+import com.bahce.takip.reminders.NotificationHelper
+import com.bahce.takip.reminders.ReminderScheduler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+
+class BahceApp : Application() {
+
+    private val database: AppDatabase by lazy { AppDatabase.create(this) }
+
+    val repository: TreeRepository by lazy {
+        TreeRepository(database.treeDao(), PhotoStorage(this))
+    }
+
+    val settings: SettingsRepository by lazy { SettingsRepository(this) }
+
+    override fun onCreate() {
+        super.onCreate()
+        NotificationHelper.createChannel(this)
+
+        // Bildirimler açıksa günlük kontrol işi kurulu olsun (varsa dokunulmaz).
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            val s = settings.get()
+            if (s.enabled) {
+                ReminderScheduler.schedule(this@BahceApp, s.hour, s.minute, replace = false)
+            }
+        }
+    }
+}

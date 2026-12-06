@@ -12,22 +12,33 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -36,9 +47,19 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.bahce.takip.data.Tree
+import com.bahce.takip.data.Species
+import com.bahce.takip.data.speciesDisplayName
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import java.io.File
 import java.time.LocalDate
+
+private data class TemplateOffer(
+    val treeId: Long,
+    val speciesId: Long,
+    val speciesName: String,
+    val count: Int
+)
 
 /** treeId null ise yeni ağaç, doluysa o ağacın düzenlenmesi. */
 @Composable
@@ -64,12 +85,19 @@ fun TreeFormScreen(vm: TreeViewModel, treeId: Long?, onBack: () -> Unit) {
 @Composable
 private fun TreeForm(vm: TreeViewModel, existing: Tree?, onBack: () -> Unit) {
     var name by rememberSaveable { mutableStateOf(existing?.name ?: "") }
-    var type by rememberSaveable { mutableStateOf(existing?.type ?: "") }
+    var speciesId by rememberSaveable { mutableStateOf(existing?.speciesId) }
     var dateIso by rememberSaveable {
         mutableStateOf(existing?.plantingDate ?: LocalDate.now().toString())
     }
     var coverUri by rememberSaveable { mutableStateOf<Uri?>(null) }
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
+    var showQuickAdd by rememberSaveable { mutableStateOf(false) }
+    var expanded by remember { mutableStateOf(false) }
+    var offer by remember { mutableStateOf<TemplateOffer?>(null) }
+
+    val scope = rememberCoroutineScope()
+    val speciesList by vm.species.collectAsState()
+    val selected = speciesList.firstOrNull { it.id == speciesId }
 
     val coverPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
@@ -93,6 +121,7 @@ private fun TreeForm(vm: TreeViewModel, existing: Tree?, onBack: () -> Unit) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -104,13 +133,51 @@ private fun TreeForm(vm: TreeViewModel, existing: Tree?, onBack: () -> Unit) {
                 modifier = Modifier.fillMaxWidth()
             )
 
-            OutlinedTextField(
-                value = type,
-                onValueChange = { type = it },
-                label = { Text("Tür (elma, zeytin...)") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
+            ExposedDropdownMenuBox(
+                expanded = expanded,
+                onExpandedChange = { expanded = it }
+            ) {
+                OutlinedTextField(
+                    value = selected?.let { speciesDisplayName(it) } ?: "Belirtilmedi",
+                    onValueChange = {},
+                    readOnly = true,
+                    singleLine = true,
+                    label = { Text("Tür") },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+                    modifier = Modifier
+                        .menuAnchor()
+                        .fillMaxWidth()
+                )
+                ExposedDropdownMenu(
+                    expanded = expanded,
+                    onDismissRequest = { expanded = false }
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("Belirtilmedi") },
+                        onClick = {
+                            speciesId = null
+                            expanded = false
+                        }
+                    )
+                    speciesList.forEach { s ->
+                        DropdownMenuItem(
+                            text = { Text(speciesDisplayName(s)) },
+                            onClick = {
+                                speciesId = s.id
+                                expanded = false
+                            }
+                        )
+                    }
+                    HorizontalDivider()
+                    DropdownMenuItem(
+                        text = { Text("+ Yeni tür ekle") },
+                        onClick = {
+                            expanded = false
+                            showQuickAdd = true
+                        }
+                    )
+                }
+            }
 
             OutlinedButton(
                 onClick = { showDatePicker = true },
@@ -141,27 +208,23 @@ private fun TreeForm(vm: TreeViewModel, existing: Tree?, onBack: () -> Unit) {
                 )
             }
 
-            Spacer(Modifier.weight(1f))
+            Spacer(Modifier.height(8.dp))
 
             Button(
                 onClick = {
                     if (existing == null) {
-                        vm.addTree(
-                            name = name.trim(),
-                            type = type.trim(),
-                            plantingDate = dateIso,
-                            coverUri = coverUri,
-                            onDone = onBack
-                        )
+                        vm.addTree(name.trim(), selected, dateIso, coverUri) { newTreeId ->
+                            scope.launch {
+                                val count = selected?.let { vm.taskCount(it.id) } ?: 0
+                                if (selected != null && count > 0) {
+                                    offer = TemplateOffer(newTreeId, selected.id, selected.name, count)
+                                } else {
+                                    onBack()
+                                }
+                            }
+                        }
                     } else {
-                        vm.updateTree(
-                            tree = existing,
-                            name = name.trim(),
-                            type = type.trim(),
-                            plantingDate = dateIso,
-                            coverUri = coverUri,
-                            onDone = onBack
-                        )
+                        vm.updateTree(existing, name.trim(), selected, dateIso, coverUri, onDone = onBack)
                     }
                 },
                 enabled = name.isNotBlank(),
@@ -180,6 +243,48 @@ private fun TreeForm(vm: TreeViewModel, existing: Tree?, onBack: () -> Unit) {
                 showDatePicker = false
             },
             onDismiss = { showDatePicker = false }
+        )
+    }
+
+    if (showQuickAdd) {
+        QuickSpeciesDialog(
+            onSave = { newName, latin ->
+                showQuickAdd = false
+                val duplicate = speciesList.firstOrNull { it.name.equals(newName, ignoreCase = true) }
+                if (duplicate != null) {
+                    speciesId = duplicate.id
+                } else {
+                    vm.saveSpecies(Species(name = newName, latinName = latin)) { newId ->
+                        speciesId = newId
+                    }
+                }
+            },
+            onDismiss = { showQuickAdd = false }
+        )
+    }
+
+    offer?.let { o ->
+        AlertDialog(
+            onDismissRequest = { },
+            title = { Text("Bakım hatırlatıcıları") },
+            text = {
+                Text(
+                    "${o.speciesName} türünün ${o.count} bakım şablonu var. " +
+                        "Bu ağaç için bugünden başlayarak hatırlatıcılar eklensin mi?"
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    offer = null
+                    vm.applyTemplatesToTree(o.treeId, o.speciesId, LocalDate.now(), onDone = onBack)
+                }) { Text("Ekle") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    offer = null
+                    onBack()
+                }) { Text("Hayır") }
+            }
         )
     }
 }

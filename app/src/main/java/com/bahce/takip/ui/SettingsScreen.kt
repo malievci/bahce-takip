@@ -49,6 +49,7 @@ import com.bahce.takip.reminders.needsNotificationPermission
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
+    onOpenSpecies: () -> Unit,
     vm: SettingsViewModel = viewModel()
 ) {
     val settings by vm.settings.collectAsState()
@@ -87,6 +88,17 @@ fun SettingsScreen(
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
         ) {
+            SectionTitle("Bahçe")
+
+            ListItem(
+                modifier = Modifier.clickable(onClick = onOpenSpecies),
+                headlineContent = { Text("Türler") },
+                supportingContent = {
+                    Text("Ağaç türlerini, Latince adlarını ve toplu bakım şablonlarını yönetin")
+                }
+            )
+
+            HorizontalDivider()
             SectionTitle("Bildirimler")
 
             ListItem(
