@@ -34,6 +34,7 @@ class TreeRepository(
     suspend fun addTree(
         name: String,
         species: Species?,
+        location: String?,
         plantingDate: String?,
         coverUri: Uri?
     ): Long = withContext(Dispatchers.IO) {
@@ -44,7 +45,8 @@ class TreeRepository(
                 type = species?.name.orEmpty(),
                 plantingDate = plantingDate,
                 coverPhotoPath = coverPath,
-                speciesId = species?.id
+                speciesId = species?.id,
+                location = location
             )
         )
     }
@@ -53,6 +55,7 @@ class TreeRepository(
         tree: Tree,
         name: String,
         species: Species?,
+        location: String?,
         plantingDate: String?,
         newCoverUri: Uri?
     ) = withContext(Dispatchers.IO) {
@@ -63,6 +66,7 @@ class TreeRepository(
                 name = name,
                 type = species?.name.orEmpty(),
                 speciesId = species?.id,
+                location = location,
                 plantingDate = plantingDate,
                 coverPhotoPath = newCover ?: oldCover
             )

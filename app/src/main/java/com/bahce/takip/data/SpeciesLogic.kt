@@ -36,7 +36,7 @@ data class ApplyResult(val treeCount: Int, val added: Int, val skipped: Int)
 data class CatalogEntry(val name: String, val latin: String)
 
 /**
- * Yerleşik, internetsiz çalışan tür kataloğu. Türkçe adı yazarken öneri verir,
+ * Yerleşik, internetsiz çalışan bitki türü kataloğu (ağaç, sebze, baharat, çiçek). Türkçe adı yazarken öneri verir,
  * seçilince Latince ad otomatik dolar.
  */
 object SpeciesCatalog {
@@ -102,7 +102,56 @@ object SpeciesCatalog {
         CatalogEntry("Huş", "Betula pendula"),
         CatalogEntry("Kızılağaç", "Alnus glutinosa"),
         CatalogEntry("Zakkum", "Nerium oleander"),
-        CatalogEntry("Leylandi", "× Cuprocyparis leylandii")
+        CatalogEntry("Leylandi", "× Cuprocyparis leylandii"),
+        // Sebze ve küçük meyveler
+        CatalogEntry("Domates", "Solanum lycopersicum"),
+        CatalogEntry("Biber", "Capsicum annuum"),
+        CatalogEntry("Patlıcan", "Solanum melongena"),
+        CatalogEntry("Salatalık", "Cucumis sativus"),
+        CatalogEntry("Kabak", "Cucurbita pepo"),
+        CatalogEntry("Fasulye", "Phaseolus vulgaris"),
+        CatalogEntry("Bamya", "Abelmoschus esculentus"),
+        CatalogEntry("Marul", "Lactuca sativa"),
+        CatalogEntry("Ispanak", "Spinacia oleracea"),
+        CatalogEntry("Havuç", "Daucus carota"),
+        CatalogEntry("Soğan", "Allium cepa"),
+        CatalogEntry("Sarımsak", "Allium sativum"),
+        CatalogEntry("Patates", "Solanum tuberosum"),
+        CatalogEntry("Mısır", "Zea mays"),
+        CatalogEntry("Çilek", "Fragaria × ananassa"),
+        CatalogEntry("Ahududu", "Rubus idaeus"),
+        CatalogEntry("Böğürtlen", "Rubus fruticosus"),
+        CatalogEntry("Yaban mersini", "Vaccinium corymbosum"),
+        // Baharat ve aromatik bitkiler
+        CatalogEntry("Nane", "Mentha spicata"),
+        CatalogEntry("Fesleğen", "Ocimum basilicum"),
+        CatalogEntry("Maydanoz", "Petroselinum crispum"),
+        CatalogEntry("Dereotu", "Anethum graveolens"),
+        CatalogEntry("Kekik", "Thymus vulgaris"),
+        CatalogEntry("Biberiye", "Salvia rosmarinus"),
+        CatalogEntry("Adaçayı", "Salvia officinalis"),
+        CatalogEntry("Lavanta", "Lavandula angustifolia"),
+        // Çiçek, çalı ve süs bitkileri
+        CatalogEntry("Gül", "Rosa spp."),
+        CatalogEntry("Ortanca", "Hydrangea macrophylla"),
+        CatalogEntry("Yasemin", "Jasminum officinale"),
+        CatalogEntry("Sardunya", "Pelargonium spp."),
+        CatalogEntry("Karanfil", "Dianthus caryophyllus"),
+        CatalogEntry("Lale", "Tulipa spp."),
+        CatalogEntry("Nergis", "Narcissus spp."),
+        CatalogEntry("Sümbül", "Hyacinthus orientalis"),
+        CatalogEntry("Zambak", "Lilium spp."),
+        CatalogEntry("Menekşe", "Viola odorata"),
+        CatalogEntry("Hercai menekşe", "Viola × wittrockiana"),
+        CatalogEntry("Petunya", "Petunia × hybrida"),
+        CatalogEntry("Kasımpatı", "Chrysanthemum × morifolium"),
+        CatalogEntry("Ayçiçeği", "Helianthus annuus"),
+        CatalogEntry("Begonvil", "Bougainvillea glabra"),
+        CatalogEntry("Hanımeli", "Lonicera spp."),
+        CatalogEntry("Sarmaşık", "Hedera helix"),
+        CatalogEntry("Şimşir", "Buxus sempervirens"),
+        CatalogEntry("Orman gülü", "Rhododendron spp."),
+        CatalogEntry("Aloe vera", "Aloe vera")
     )
 
     private val tr: Locale = Locale.forLanguageTag("tr")

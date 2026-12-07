@@ -94,7 +94,7 @@ fun SettingsScreen(
                 modifier = Modifier.clickable(onClick = onOpenSpecies),
                 headlineContent = { Text("Türler") },
                 supportingContent = {
-                    Text("Ağaç türlerini, Latince adlarını ve toplu bakım şablonlarını yönetin")
+                    Text("Bitki türlerini, Latince adlarını ve toplu bakım şablonlarını yönetin")
                 }
             )
 

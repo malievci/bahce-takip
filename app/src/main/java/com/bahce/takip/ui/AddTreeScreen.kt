@@ -61,7 +61,7 @@ private data class TemplateOffer(
     val count: Int
 )
 
-/** treeId null ise yeni ağaç, doluysa o ağacın düzenlenmesi. */
+/** treeId null ise yeni bitki, doluysa o bitkinin düzenlenmesi. */
 @Composable
 fun TreeFormScreen(vm: TreeViewModel, treeId: Long?, onBack: () -> Unit) {
     if (treeId == null) {
@@ -86,6 +86,7 @@ fun TreeFormScreen(vm: TreeViewModel, treeId: Long?, onBack: () -> Unit) {
 private fun TreeForm(vm: TreeViewModel, existing: Tree?, onBack: () -> Unit) {
     var name by rememberSaveable { mutableStateOf(existing?.name ?: "") }
     var speciesId by rememberSaveable { mutableStateOf(existing?.speciesId) }
+    var location by rememberSaveable { mutableStateOf(existing?.location ?: "") }
     var dateIso by rememberSaveable {
         mutableStateOf(existing?.plantingDate ?: LocalDate.now().toString())
     }
@@ -108,7 +109,7 @@ private fun TreeForm(vm: TreeViewModel, existing: Tree?, onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (existing == null) "Yeni ağaç" else "Ağacı düzenle") },
+                title = { Text(if (existing == null) "Yeni bitki" else "Bitkiyi düzenle") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
@@ -179,6 +180,14 @@ private fun TreeForm(vm: TreeViewModel, existing: Tree?, onBack: () -> Unit) {
                 }
             }
 
+            OutlinedTextField(
+                value = location,
+                onValueChange = { location = it },
+                label = { Text("Konum (örn. Doğu sıra, 3. bitki)") },
+                maxLines = 2,
+                modifier = Modifier.fillMaxWidth()
+            )
+
             OutlinedButton(
                 onClick = { showDatePicker = true },
                 modifier = Modifier.fillMaxWidth()
@@ -213,7 +222,7 @@ private fun TreeForm(vm: TreeViewModel, existing: Tree?, onBack: () -> Unit) {
             Button(
                 onClick = {
                     if (existing == null) {
-                        vm.addTree(name.trim(), selected, dateIso, coverUri) { newTreeId ->
+                        vm.addTree(name.trim(), selected, location.trim().ifBlank { null }, dateIso, coverUri) { newTreeId ->
                             scope.launch {
                                 val count = selected?.let { vm.taskCount(it.id) } ?: 0
                                 if (selected != null && count > 0) {
@@ -224,7 +233,15 @@ private fun TreeForm(vm: TreeViewModel, existing: Tree?, onBack: () -> Unit) {
                             }
                         }
                     } else {
-                        vm.updateTree(existing, name.trim(), selected, dateIso, coverUri, onDone = onBack)
+                        vm.updateTree(
+                            existing,
+                            name.trim(),
+                            selected,
+                            location.trim().ifBlank { null },
+                            dateIso,
+                            coverUri,
+                            onDone = onBack
+                        )
                     }
                 },
                 enabled = name.isNotBlank(),
@@ -270,7 +287,7 @@ private fun TreeForm(vm: TreeViewModel, existing: Tree?, onBack: () -> Unit) {
             text = {
                 Text(
                     "${o.speciesName} türünün ${o.count} bakım şablonu var. " +
-                        "Bu ağaç için bugünden başlayarak hatırlatıcılar eklensin mi?"
+                        "Bu bitki için bugünden başlayarak hatırlatıcılar eklensin mi?"
                 )
             },
             confirmButton = {

@@ -107,7 +107,7 @@ fun SpeciesListScreen(
                             Text(
                                 listOfNotNull(
                                     item.species.latinName?.takeIf { it.isNotBlank() },
-                                    "${item.treeCount} ağaç"
+                                    "${item.treeCount} bitki"
                                 ).joinToString(" · ")
                             )
                         }
@@ -248,7 +248,7 @@ private fun SpeciesEditor(vm: TreeViewModel, existing: Species?, onBack: () -> U
                 )
             } else {
                 Text(
-                    "Bu türdeki ağaçlara topluca uygulanacak sulama, gübreleme gibi işler.",
+                    "Bu türdeki bitkilere topluca uygulanacak sulama, gübreleme gibi işler.",
                     style = MaterialTheme.typography.bodySmall
                 )
 
@@ -284,8 +284,8 @@ private fun SpeciesEditor(vm: TreeViewModel, existing: Species?, onBack: () -> U
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        if (treeCount > 0) "Bu türdeki $treeCount ağaca uygula"
-                        else "Bu türde henüz ağaç yok"
+                        if (treeCount > 0) "Bu türdeki $treeCount bitkiye uygula"
+                        else "Bu türde henüz bitki yok"
                     )
                 }
             }
@@ -333,7 +333,7 @@ private fun SpeciesEditor(vm: TreeViewModel, existing: Species?, onBack: () -> U
             title = { Text("Hatırlatıcılar eklendi") },
             text = {
                 Text(
-                    "${r.treeCount} ağaç için ${r.added} hatırlatıcı eklendi" +
+                    "${r.treeCount} bitki için ${r.added} hatırlatıcı eklendi" +
                         if (r.skipped > 0) ", ${r.skipped} tanesi zaten bekleyen işi olduğu için atlandı." else "."
                 )
             },
@@ -349,7 +349,7 @@ private fun SpeciesEditor(vm: TreeViewModel, existing: Species?, onBack: () -> U
             title = { Text("Tür silinsin mi?") },
             text = {
                 Text(
-                    "\"$name\" türü ve bakım şablonları silinecek. Bu türdeki $treeCount ağaç " +
+                    "\"$name\" türü ve bakım şablonları silinecek. Bu türdeki $treeCount bitki " +
                         "silinmez, türü \"Belirtilmedi\" olur. Mevcut bakım kayıtları korunur."
                 )
             },
@@ -506,7 +506,7 @@ private fun ApplyDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    "$treeCount ağaç için $taskCount şablondan bakım kaydı oluşturulacak. " +
+                    "$treeCount bitki için $taskCount şablondan bakım kaydı oluşturulacak. " +
                         "Başlangıç tarihi işin son yapıldığı gün sayılır, sonraki tarih buna göre hesaplanır."
                 )
                 OutlinedButton(
@@ -516,7 +516,7 @@ private fun ApplyDialog(
                     Text("Başlangıç: ${formatDate(startIso)}")
                 }
                 Text(
-                    "Bu işlem için zaten bekleyen hatırlatıcısı olan ağaçlar atlanır.",
+                    "Bu işlem için zaten bekleyen hatırlatıcısı olan bitkiler atlanır.",
                     style = MaterialTheme.typography.bodySmall
                 )
             }

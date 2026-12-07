@@ -1,5 +1,28 @@
 # Değişiklik Notları
 
+## 0.7.0 (versionCode 8)
+
+Yeni:
+- Uygulama ağaçlarla sınırlı olmaktan çıktı, **bitkiler** için genel hale geldi: "Ağaçlarım" yerine "Bitkilerim", tüm metinlerde ağaç yerine bitki
+- Bitkiye **konum** alanı eklendi (serbest metin, örn. "Doğu sıra, 3. bitki", "Güney duvar yanı"). Bitki kartında ve detay ekranında görünür
+- Tür kataloğu genişletildi: ağaçlara ek olarak yaygın sebze, küçük meyve, baharat, çiçek ve süs bitkileri (toplam yaklaşık 110 tür, Latince adlarıyla)
+- Bitki kartları ve bakım kayıtları, soluk ikon arka planı (0.6.1) üzerinde okunaklı kalması için hafif yarı saydam beyaz zeminli
+
+Veri:
+- Veritabanı sürümü 6: `trees` tablosuna `location` alanı. Mevcut veriler korunur (migration 5 -> 6)
+- Kod ve veritabanı içindeki adlar (Tree, trees vb.) değişmedi, yalnızca ekranda görünen metinler güncellendi
+
+Bilinen eksikler:
+- Metinler hâlâ kodda yazılı (strings.xml'e taşınacak)
+
+## 0.6.1 (versionCode 7)
+
+Görünüm:
+- Tüm ekranların arka planı artık beyaz değil: uygulama ikonunun (mavi-yeşil gökyüzü, tepe ve kürekli adam) soluklaştırılmış hali her ekranın arkasında görünür
+- Ekran, üst çubuk, sekme ve liste satırı zeminleri şeffaf yapıldı. Kartlar, pencereler ve menüler okunabilirlik için opak kalır
+- Ekran geçişleri kısaltıldı (150 ms), şeffaf ekranlar geçişte uzun süre üst üste görünmesin
+- Soluklık oranı `MainActivity.APP_BACKGROUND_FADE` sabitiyle ayarlanır (şu an 0.75)
+
 ## 0.6.0 (versionCode 6)
 
 Yeni:

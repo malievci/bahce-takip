@@ -17,6 +17,7 @@ data class Tree(
     val plantingDate: String?,
     val coverPhotoPath: String?,
     val speciesId: Long? = null,
+    val location: String? = null,
     val createdAt: Long = System.currentTimeMillis()
 )
 
@@ -98,7 +99,7 @@ data class ReminderLog(
     val sentAt: Long = System.currentTimeMillis()
 )
 
-/** Ağaç türü. Latince ad ve not isteğe bağlıdır. */
+/** Bitki türü. Latince ad ve not isteğe bağlıdır. */
 @Entity(tableName = "species")
 data class Species(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,

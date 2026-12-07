@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -36,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -60,7 +62,7 @@ fun HomeScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Ağaçlarım") },
+                title = { Text("Bitkilerim") },
                 actions = {
                     Text(
                         text = "v${BuildConfig.VERSION_NAME}",
@@ -75,7 +77,7 @@ fun HomeScreen(
         },
         floatingActionButton = {
             FloatingActionButton(onClick = onAdd) {
-                Icon(Icons.Default.Add, contentDescription = "Yeni ağaç")
+                Icon(Icons.Default.Add, contentDescription = "Yeni bitki")
             }
         }
     ) { padding ->
@@ -84,7 +86,7 @@ fun HomeScreen(
                 modifier = Modifier.fillMaxSize().padding(padding),
                 contentAlignment = Alignment.Center
             ) {
-                Text("Henüz ağaç yok. + ile ilk ağacını ekle.")
+                Text("Henüz bitki yok. + ile ilk bitkini ekle.")
             }
         } else {
             LazyVerticalGrid(
@@ -130,8 +132,8 @@ fun HomeScreen(
     toDelete?.let { tree ->
         AlertDialog(
             onDismissRequest = { toDelete = null },
-            title = { Text("Ağaç silinsin mi?") },
-            text = { Text("\"${tree.name}\" ve bu ağaca ait tüm fotoğraflar silinecek.") },
+            title = { Text("Bitki silinsin mi?") },
+            text = { Text("\"${tree.name}\" ve bu bitkiye ait tüm fotoğraflar ve bakım kayıtları silinecek.") },
             confirmButton = {
                 TextButton(onClick = {
                     vm.deleteTree(tree)
@@ -155,7 +157,8 @@ private fun TreeCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
+        colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = 0.9f))
     ) {
         Column {
             Box(
@@ -188,6 +191,14 @@ private fun TreeCard(
                     Text(
                         text = tree.type,
                         style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                tree.location?.takeIf { it.isNotBlank() }?.let { loc ->
+                    Text(
+                        text = loc,
+                        style = MaterialTheme.typography.labelSmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )

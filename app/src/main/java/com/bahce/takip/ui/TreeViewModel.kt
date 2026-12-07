@@ -58,12 +58,13 @@ class TreeViewModel(application: Application) : AndroidViewModel(application) {
     fun addTree(
         name: String,
         species: Species?,
+        location: String?,
         plantingDate: String?,
         coverUri: Uri?,
         onDone: (Long) -> Unit
     ) {
         viewModelScope.launch {
-            runCatching { repo.addTree(name, species, plantingDate, coverUri) }
+            runCatching { repo.addTree(name, species, location, plantingDate, coverUri) }
                 .onSuccess { onDone(it) }
         }
     }
@@ -72,12 +73,13 @@ class TreeViewModel(application: Application) : AndroidViewModel(application) {
         tree: Tree,
         name: String,
         species: Species?,
+        location: String?,
         plantingDate: String?,
         coverUri: Uri?,
         onDone: () -> Unit
     ) {
         viewModelScope.launch {
-            runCatching { repo.updateTree(tree, name, species, plantingDate, coverUri) }
+            runCatching { repo.updateTree(tree, name, species, location, plantingDate, coverUri) }
                 .onSuccess { onDone() }
         }
     }
