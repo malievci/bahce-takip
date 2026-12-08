@@ -51,6 +51,7 @@ class BackupManager(
         val trees = dao.getAllTrees()
         val photos = dao.getAllPhotos()
         val records = dao.listAllMaintenance()
+        val notes = dao.getAllNotes()
         val s = settings.get()
 
         // Her dosya zip'e bir kez yazılır: mutlak yol -> zip içindeki ad
@@ -144,13 +145,27 @@ class BackupManager(
             )
         }
 
+        val noteArr = JSONArray()
+        for (n in notes) {
+            noteArr.put(
+                obj(
+                    "id" to n.id,
+                    "treeId" to n.treeId,
+                    "date" to n.date,
+                    "text" to n.text,
+                    "createdAt" to n.createdAt
+                )
+            )
+        }
+
         val data = obj(
             "settings" to obj("enabled" to s.enabled, "hour" to s.hour, "minute" to s.minute),
             "species" to speciesArr,
             "species_tasks" to taskArr,
             "trees" to treeArr,
             "photos" to photoArr,
-            "maintenance" to recordArr
+            "maintenance" to recordArr,
+            "notes" to noteArr
         )
         val manifest = obj(
             "app" to APP_ID,
@@ -249,6 +264,7 @@ class BackupManager(
                 dao.insertAllTrees(parsed.trees)
                 dao.insertAllPhotos(parsed.photos)
                 dao.insertAllMaintenance(parsed.records)
+                dao.insertAllNotes(parsed.notes)
             }
 
             // 4) Veritabanı başarılıysa fotoğraflar asıl klasöre taşınır
@@ -291,6 +307,7 @@ private class Parsed(
     val trees: List<Tree>,
     val photos: List<TreePhoto>,
     val records: List<MaintenanceRecord>,
+    val notes: List<PlantNote>,
     val skippedPhotos: Int
 )
 
@@ -377,7 +394,19 @@ private fun parse(data: JSONObject, extracted: Set<String>, photosDir: File): Pa
         )
     }
 
-    return Parsed(settings, species, tasks, trees, photos, records, skipped)
+    // Eski yedeklerde "notes" yoktur, bu durumda boş kabul edilir
+    val notes = mutableListOf<PlantNote>()
+    data.optJSONArray("notes")?.each { o ->
+        notes += PlantNote(
+            id = o.getLong("id"),
+            treeId = o.getLong("treeId"),
+            date = o.getString("date"),
+            text = o.getString("text"),
+            createdAt = o.getLong("createdAt")
+        )
+    }
+
+    return Parsed(settings, species, tasks, trees, photos, records, notes, skipped)
 }
 
 private fun obj(vararg pairs: Pair<String, Any?>): JSONObject =

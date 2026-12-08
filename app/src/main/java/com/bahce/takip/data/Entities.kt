@@ -18,6 +18,7 @@ data class Tree(
     val coverPhotoPath: String?,
     val speciesId: Long? = null,
     val location: String? = null,
+    val category: String = Category.AGAC,
     val createdAt: Long = System.currentTimeMillis()
 )
 
@@ -136,4 +137,40 @@ data class SpeciesTask(
 data class SpeciesWithCount(
     @Embedded val species: Species,
     val treeCount: Int
+)
+
+/** Bitki kategorileri: ana ekrandaki gruplar. Veritabanında kısa kodla saklanır. */
+object Category {
+    const val AGAC = "AGAC"
+    const val CICEK = "CICEK"
+    const val BOSTAN = "BOSTAN"
+    val all = listOf(AGAC, CICEK, BOSTAN)
+
+    fun label(code: String): String = when (code) {
+        AGAC -> "Ağaçlar"
+        CICEK -> "Çiçekler"
+        BOSTAN -> "Bostan"
+        else -> "Diğer"
+    }
+}
+
+/** Bitkiye tarihli serbest not. Fotoğraf gerektirmez. */
+@Entity(
+    tableName = "plant_notes",
+    foreignKeys = [
+        ForeignKey(
+            entity = Tree::class,
+            parentColumns = ["id"],
+            childColumns = ["treeId"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ],
+    indices = [Index("treeId")]
+)
+data class PlantNote(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val treeId: Long,
+    val date: String,
+    val text: String,
+    val createdAt: Long = System.currentTimeMillis()
 )

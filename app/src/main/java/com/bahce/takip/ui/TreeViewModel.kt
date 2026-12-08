@@ -10,6 +10,8 @@ import com.bahce.takip.data.MaintenanceRecord
 import com.bahce.takip.data.Species
 import com.bahce.takip.data.SpeciesTask
 import com.bahce.takip.data.SpeciesWithCount
+import com.bahce.takip.data.Category
+import com.bahce.takip.data.PlantNote
 import com.bahce.takip.data.Tree
 import com.bahce.takip.data.TreePhoto
 import com.bahce.takip.data.TreeRepository
@@ -62,11 +64,13 @@ class TreeViewModel(application: Application) : AndroidViewModel(application) {
         plantingDate: String?,
         coverUri: Uri?,
         coverFromCamera: Boolean = false,
+        category: String = Category.AGAC,
         onDone: (Long) -> Unit
     ) {
         viewModelScope.launch {
-            runCatching { repo.addTree(name, species, location, plantingDate, coverUri, coverFromCamera) }
-                .onSuccess { onDone(it) }
+            runCatching {
+                repo.addTree(name, species, location, plantingDate, coverUri, coverFromCamera, category)
+            }.onSuccess { onDone(it) }
         }
     }
 
@@ -78,17 +82,35 @@ class TreeViewModel(application: Application) : AndroidViewModel(application) {
         plantingDate: String?,
         coverUri: Uri?,
         coverFromCamera: Boolean = false,
+        category: String = Category.AGAC,
         onDone: () -> Unit
     ) {
         viewModelScope.launch {
-            runCatching { repo.updateTree(tree, name, species, location, plantingDate, coverUri, coverFromCamera) }
-                .onSuccess { onDone() }
+            runCatching {
+                repo.updateTree(tree, name, species, location, plantingDate, coverUri, coverFromCamera, category)
+            }.onSuccess { onDone() }
         }
     }
 
     fun deleteTree(tree: Tree) {
         viewModelScope.launch {
             repo.deleteTree(tree)
+        }
+    }
+
+    // ---- Bitki notları ----
+
+    fun notes(treeId: Long) = repo.notes(treeId)
+
+    fun addNote(treeId: Long, date: String, text: String) {
+        viewModelScope.launch {
+            runCatching { repo.addNote(treeId, date, text) }
+        }
+    }
+
+    fun deleteNote(note: PlantNote) {
+        viewModelScope.launch {
+            runCatching { repo.deleteNote(note) }
         }
     }
 

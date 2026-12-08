@@ -37,7 +37,8 @@ class TreeRepository(
         location: String?,
         plantingDate: String?,
         coverUri: Uri?,
-        coverFromCamera: Boolean = false
+        coverFromCamera: Boolean = false,
+        category: String = Category.AGAC
     ): Long = withContext(Dispatchers.IO) {
         val coverPath = coverUri?.let { files.copyFromUri(it) }
         val id = dao.insertTree(
@@ -47,7 +48,8 @@ class TreeRepository(
                 plantingDate = plantingDate,
                 coverPhotoPath = coverPath,
                 speciesId = species?.id,
-                location = location
+                location = location,
+                category = category
             )
         )
         // Kamerayla çekilen kapak aynı zamanda galeriye de eklenir (aynı dosya kullanılır)
@@ -62,7 +64,8 @@ class TreeRepository(
         location: String?,
         plantingDate: String?,
         newCoverUri: Uri?,
-        coverFromCamera: Boolean = false
+        coverFromCamera: Boolean = false,
+        category: String = Category.AGAC
     ) = withContext(Dispatchers.IO) {
         val oldCover = tree.coverPhotoPath
         val newCover = newCoverUri?.let { files.copyFromUri(it) }
@@ -72,6 +75,7 @@ class TreeRepository(
                 type = species?.name.orEmpty(),
                 speciesId = species?.id,
                 location = location,
+                category = category,
                 plantingDate = plantingDate,
                 coverPhotoPath = newCover ?: oldCover
             )
@@ -276,4 +280,16 @@ class TreeRepository(
         }
         return added to skipped
     }
+
+    // ---- Bitki notları ----
+
+    fun notes(treeId: Long) = dao.observeNotes(treeId)
+
+    suspend fun addNote(treeId: Long, date: String, text: String) =
+        withContext(Dispatchers.IO) {
+            dao.insertNote(PlantNote(treeId = treeId, date = date, text = text))
+        }
+
+    suspend fun deleteNote(note: PlantNote) =
+        withContext(Dispatchers.IO) { dao.deleteNote(note) }
 }

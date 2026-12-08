@@ -1,5 +1,20 @@
 # Değişiklik Notları
 
+## 0.11.0 (versionCode 12)
+
+Yeni:
+- **Bitki notları:** Bitki detayındaki not simgesiyle (i) tarihli notlar yazılır. Fotoğraf gerekmez. Yeni not için tarih seçilir, metin yazılır. Nota uzun basınca silinir. Notlar yedeğe dahildir
+- **Kategoriler:** Ana ekran Ağaçlar, Çiçekler ve Bostan olarak gruplanır. Her grubun altında o kategorideki bitkiler sıralanır. Bitki eklerken ya da düzenlerken kategori seçilir
+- Mevcut bitkiler "Ağaçlar" kategorisine alınır
+
+Veri:
+- Veritabanı sürüm 7: `trees` tablosuna `category` (varsayılan AGAC), `plant_notes` tablosu. Mevcut veriler korunur (migration 6 -> 7)
+- Yedek biçimi aynı kaldı (formatVersion 1), data.json'a "notes" eklendi. Eski yedekler de geri yüklenebilir (notlar boş gelir)
+
+Bilinen eksikler:
+- Bahçe tasarımı oyunu henüz yok (tasarım tartışması bekliyor)
+- Metinler hâlâ kodda yazılı (strings.xml'e taşınacak)
+
 ## 0.10.0 (versionCode 11)
 
 Yeni:

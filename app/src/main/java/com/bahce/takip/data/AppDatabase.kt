@@ -14,9 +14,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         MaintenanceRecord::class,
         ReminderLog::class,
         Species::class,
-        SpeciesTask::class
+        SpeciesTask::class,
+        PlantNote::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -128,9 +129,27 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** v0.11.0: bitki kategorisi (varsayılan Ağaç) ve bitki notları tablosu. Mevcut veriler korunur. */
+        private val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `trees` ADD COLUMN `category` TEXT NOT NULL DEFAULT 'AGAC'")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `plant_notes` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`treeId` INTEGER NOT NULL, " +
+                        "`date` TEXT NOT NULL, " +
+                        "`text` TEXT NOT NULL, " +
+                        "`createdAt` INTEGER NOT NULL, " +
+                        "FOREIGN KEY(`treeId`) REFERENCES `trees`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE CASCADE )"
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_plant_notes_treeId` ON `plant_notes` (`treeId`)")
+            }
+        }
+
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "bahce.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                 .build()
     }
 }

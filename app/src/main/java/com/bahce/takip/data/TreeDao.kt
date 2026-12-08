@@ -139,4 +139,21 @@ interface TreeDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAllMaintenance(items: List<MaintenanceRecord>)
+
+    // ---- Bitki notları ----
+
+    @Query("SELECT * FROM plant_notes WHERE treeId = :treeId ORDER BY date DESC, id DESC")
+    fun observeNotes(treeId: Long): Flow<List<PlantNote>>
+
+    @Insert
+    suspend fun insertNote(note: PlantNote): Long
+
+    @Delete
+    suspend fun deleteNote(note: PlantNote)
+
+    @Query("SELECT * FROM plant_notes")
+    suspend fun getAllNotes(): List<PlantNote>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAllNotes(items: List<PlantNote>)
 }

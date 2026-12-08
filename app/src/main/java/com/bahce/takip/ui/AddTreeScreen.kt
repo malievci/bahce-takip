@@ -9,6 +9,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -50,6 +52,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.bahce.takip.data.Category
 import com.bahce.takip.data.Tree
 import com.bahce.takip.data.Species
 import com.bahce.takip.data.speciesDisplayName
@@ -96,6 +99,7 @@ private fun TreeForm(vm: TreeViewModel, existing: Tree?, onBack: () -> Unit) {
     }
     var coverUri by rememberSaveable { mutableStateOf<Uri?>(null) }
     var coverFromCamera by rememberSaveable { mutableStateOf(false) }
+    var category by rememberSaveable { mutableStateOf(existing?.category ?: Category.AGAC) }
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
     var showQuickAdd by rememberSaveable { mutableStateOf(false) }
     var expanded by remember { mutableStateOf(false) }
@@ -172,6 +176,16 @@ private fun TreeForm(vm: TreeViewModel, existing: Tree?, onBack: () -> Unit) {
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Category.all.forEach { code ->
+                    FilterChip(
+                        selected = category == code,
+                        onClick = { category = code },
+                        label = { Text(Category.label(code)) }
+                    )
+                }
+            }
 
             ExposedDropdownMenuBox(
                 expanded = expanded,
@@ -265,7 +279,7 @@ private fun TreeForm(vm: TreeViewModel, existing: Tree?, onBack: () -> Unit) {
             Button(
                 onClick = {
                     if (existing == null) {
-                        vm.addTree(name.trim(), selected, location.trim().ifBlank { null }, dateIso, coverUri, coverFromCamera) { newTreeId ->
+                        vm.addTree(name.trim(), selected, location.trim().ifBlank { null }, dateIso, coverUri, coverFromCamera, category) { newTreeId ->
                             scope.launch {
                                 val count = selected?.let { vm.taskCount(it.id) } ?: 0
                                 if (selected != null && count > 0) {
@@ -284,6 +298,7 @@ private fun TreeForm(vm: TreeViewModel, existing: Tree?, onBack: () -> Unit) {
                             dateIso,
                             coverUri,
                             coverFromCamera = coverFromCamera,
+                            category = category,
                             onDone = onBack
                         )
                     }

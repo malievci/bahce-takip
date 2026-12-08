@@ -30,6 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -80,6 +81,7 @@ fun DetailScreen(
     treeId: Long,
     onBack: () -> Unit,
     onEdit: () -> Unit,
+    onNotes: () -> Unit,
     onAddMaintenance: () -> Unit,
     onOpenMaintenance: (Long) -> Unit,
     initialTab: Int = 0
@@ -144,6 +146,9 @@ fun DetailScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = onNotes) {
+                        Icon(Icons.Default.Info, contentDescription = "Notlar")
+                    }
                     IconButton(onClick = onEdit) {
                         Icon(Icons.Default.Edit, contentDescription = "Düzenle")
                     }

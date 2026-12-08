@@ -69,6 +69,16 @@ fun AppNav(
                 onBack = { nav.popBackStack() }
             )
         }
+        composable(
+            route = "notes/{treeId}",
+            arguments = treeArg
+        ) { entry ->
+            NotesScreen(
+                vm = vm,
+                treeId = entry.arguments?.getLong("treeId") ?: 0L,
+                onBack = { nav.popBackStack() }
+            )
+        }
         composable("add") {
             TreeFormScreen(vm = vm, treeId = null, onBack = { nav.popBackStack() })
         }
@@ -92,6 +102,7 @@ fun AppNav(
                 treeId = id,
                 onBack = { nav.popBackStack() },
                 onEdit = { nav.navigate("edit/$id") },
+                onNotes = { nav.navigate("notes/$id") },
                 onAddMaintenance = { nav.navigate("maintenance/$id/0") },
                 onOpenMaintenance = { recordId -> nav.navigate("maintenance/$id/$recordId") },
                 initialTab = entry.arguments?.getInt("tab") ?: 0
