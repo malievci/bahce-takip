@@ -161,6 +161,8 @@ fun SettingsScreen(
             )
 
             HorizontalDivider()
+            BackupSection(vm)
+            HorizontalDivider()
             SectionTitle("Uygulama")
 
             ListItem(

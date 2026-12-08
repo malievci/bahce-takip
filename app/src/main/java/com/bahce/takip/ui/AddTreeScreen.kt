@@ -95,6 +95,7 @@ private fun TreeForm(vm: TreeViewModel, existing: Tree?, onBack: () -> Unit) {
         mutableStateOf(existing?.plantingDate ?: LocalDate.now().toString())
     }
     var coverUri by rememberSaveable { mutableStateOf<Uri?>(null) }
+    var coverFromCamera by rememberSaveable { mutableStateOf(false) }
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
     var showQuickAdd by rememberSaveable { mutableStateOf(false) }
     var expanded by remember { mutableStateOf(false) }
@@ -106,7 +107,12 @@ private fun TreeForm(vm: TreeViewModel, existing: Tree?, onBack: () -> Unit) {
 
     val coverPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
-    ) { uri -> if (uri != null) coverUri = uri }
+    ) { uri ->
+        if (uri != null) {
+            coverUri = uri
+            coverFromCamera = false
+        }
+    }
 
     val context = LocalContext.current
 
@@ -117,7 +123,10 @@ private fun TreeForm(vm: TreeViewModel, existing: Tree?, onBack: () -> Unit) {
     val cameraLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.TakePicture()
     ) { success ->
-        if (success) coverUri = pendingCameraUri
+        if (success) {
+            coverUri = pendingCameraUri
+            coverFromCamera = true
+        }
         pendingCameraUri = null
     }
 
@@ -256,7 +265,7 @@ private fun TreeForm(vm: TreeViewModel, existing: Tree?, onBack: () -> Unit) {
             Button(
                 onClick = {
                     if (existing == null) {
-                        vm.addTree(name.trim(), selected, location.trim().ifBlank { null }, dateIso, coverUri) { newTreeId ->
+                        vm.addTree(name.trim(), selected, location.trim().ifBlank { null }, dateIso, coverUri, coverFromCamera) { newTreeId ->
                             scope.launch {
                                 val count = selected?.let { vm.taskCount(it.id) } ?: 0
                                 if (selected != null && count > 0) {
@@ -274,6 +283,7 @@ private fun TreeForm(vm: TreeViewModel, existing: Tree?, onBack: () -> Unit) {
                             location.trim().ifBlank { null },
                             dateIso,
                             coverUri,
+                            coverFromCamera = coverFromCamera,
                             onDone = onBack
                         )
                     }

@@ -113,4 +113,30 @@ interface TreeDao {
 
     @Delete
     suspend fun deleteTask(task: SpeciesTask)
+
+    // ---- Yedekleme ----
+
+    @Query("SELECT * FROM species")
+    suspend fun getAllSpecies(): List<Species>
+
+    @Query("SELECT * FROM species_tasks")
+    suspend fun getAllSpeciesTasks(): List<SpeciesTask>
+
+    @Query("SELECT * FROM tree_photos")
+    suspend fun getAllPhotos(): List<TreePhoto>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAllSpecies(items: List<Species>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAllSpeciesTasks(items: List<SpeciesTask>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAllTrees(items: List<Tree>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAllPhotos(items: List<TreePhoto>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAllMaintenance(items: List<MaintenanceRecord>)
 }

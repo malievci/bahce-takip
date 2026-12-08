@@ -61,10 +61,11 @@ class TreeViewModel(application: Application) : AndroidViewModel(application) {
         location: String?,
         plantingDate: String?,
         coverUri: Uri?,
+        coverFromCamera: Boolean = false,
         onDone: (Long) -> Unit
     ) {
         viewModelScope.launch {
-            runCatching { repo.addTree(name, species, location, plantingDate, coverUri) }
+            runCatching { repo.addTree(name, species, location, plantingDate, coverUri, coverFromCamera) }
                 .onSuccess { onDone(it) }
         }
     }
@@ -76,10 +77,11 @@ class TreeViewModel(application: Application) : AndroidViewModel(application) {
         location: String?,
         plantingDate: String?,
         coverUri: Uri?,
+        coverFromCamera: Boolean = false,
         onDone: () -> Unit
     ) {
         viewModelScope.launch {
-            runCatching { repo.updateTree(tree, name, species, location, plantingDate, coverUri) }
+            runCatching { repo.updateTree(tree, name, species, location, plantingDate, coverUri, coverFromCamera) }
                 .onSuccess { onDone() }
         }
     }

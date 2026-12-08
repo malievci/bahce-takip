@@ -1,5 +1,27 @@
 # Değişiklik Notları
 
+## 0.10.0 (versionCode 11)
+
+Yeni:
+- **Yedekleme:** Ayarlar > Veri > "Yedek oluştur". Bitkiler, fotoğraflar, bakım kayıtları, türler, şablonlar ve bildirim ayarları tek bir zip dosyasına yazılır. Dosyayı telefonun kaydetme ekranıyla istediğiniz yere (Drive, e-posta, bilgisayar) kaydedebilirsiniz
+- **Geri yükleme:** Ayarlar > Veri > "Yedekten geri yükle". Yeni telefonda ya da sıfırdan kurulumda tüm veriler fotoğraflarıyla birlikte geri gelir. Onay penceresi mevcut verilerin silineceğini belirtir
+- Kamerayla çekilen kapak fotoğrafı, bitkinin Fotoğraflar bölümüne de eklenir (aynı dosya, çift kopya yok)
+
+Güvenlik ve sağlamlık:
+- Geri yükleme tek veritabanı işleminde yapılır. Yarıda kalan bir yükleme mevcut veriyi bozmaz
+- Yedek biçimi ve sürümü kontrol edilir. Daha yeni bir uygulama sürümünden gelen yedekler reddedilir
+- Zip içindeki dosya adları yalnızca ad olarak alınır, klasör dışına yazma engellenir
+- Yedekte kayıtlı bir fotoğraf dosyası telefonda yoksa o fotoğraf atlanır ve sayısı bildirilir
+
+Veri:
+- Veritabanı değişmedi (sürüm 6)
+- Yedek biçimi: formatVersion 1 (manifest.json, data.json, photos/)
+
+Bilinen eksikler:
+- Hatırlatıcı günlüğü yedeğe girmez. Geri yükleme sonrası, yedekteki o gün zaten gönderilmiş bir hatırlatıcı bir kez daha gelebilir
+- Uzak sunucuya otomatik yedek henüz yok (tasarım docs/yedekleme-bulut-tasarim.md içinde)
+- Metinler hâlâ kodda yazılı (strings.xml'e taşınacak)
+
 ## 0.9.0 (versionCode 10)
 
 Yeni:

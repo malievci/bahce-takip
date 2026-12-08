@@ -15,7 +15,7 @@ import java.io.File
 
 class BahceApp : Application() {
 
-    private val database: AppDatabase by lazy { AppDatabase.create(this) }
+    val database: AppDatabase by lazy { AppDatabase.create(this) }
 
     val repository: TreeRepository by lazy {
         TreeRepository(database.treeDao(), PhotoStorage(this))

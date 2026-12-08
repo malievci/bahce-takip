@@ -36,10 +36,11 @@ class TreeRepository(
         species: Species?,
         location: String?,
         plantingDate: String?,
-        coverUri: Uri?
+        coverUri: Uri?,
+        coverFromCamera: Boolean = false
     ): Long = withContext(Dispatchers.IO) {
         val coverPath = coverUri?.let { files.copyFromUri(it) }
-        dao.insertTree(
+        val id = dao.insertTree(
             Tree(
                 name = name,
                 type = species?.name.orEmpty(),
@@ -49,6 +50,9 @@ class TreeRepository(
                 location = location
             )
         )
+        // Kamerayla çekilen kapak aynı zamanda galeriye de eklenir (aynı dosya kullanılır)
+        if (coverFromCamera && coverPath != null) addCameraPhoto(id, coverPath)
+        id
     }
 
     suspend fun updateTree(
@@ -57,7 +61,8 @@ class TreeRepository(
         species: Species?,
         location: String?,
         plantingDate: String?,
-        newCoverUri: Uri?
+        newCoverUri: Uri?,
+        coverFromCamera: Boolean = false
     ) = withContext(Dispatchers.IO) {
         val oldCover = tree.coverPhotoPath
         val newCover = newCoverUri?.let { files.copyFromUri(it) }
@@ -71,10 +76,22 @@ class TreeRepository(
                 coverPhotoPath = newCover ?: oldCover
             )
         )
+        if (newCover != null && coverFromCamera) addCameraPhoto(tree.id, newCover)
         // Eski kapak dosyası galerideki bir fotoğrafla aynı değilse temizlenir.
         if (newCover != null && oldCover != null && dao.countPhotosWithPath(oldCover) == 0) {
             files.delete(listOf(oldCover))
         }
+    }
+
+    private suspend fun addCameraPhoto(treeId: Long, path: String) {
+        dao.insertPhoto(
+            TreePhoto(
+                treeId = treeId,
+                filePath = path,
+                takenDate = LocalDate.now().toString(),
+                dateSource = DateSource.CAMERA
+            )
+        )
     }
 
     suspend fun deleteTree(tree: Tree) =
