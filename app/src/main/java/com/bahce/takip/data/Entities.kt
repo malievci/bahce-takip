@@ -46,6 +46,7 @@ data class TreePhoto(
 object DateSource {
     const val EXIF = "EXIF"
     const val MANUAL = "MANUAL"
+    const val CAMERA = "CAMERA"
 }
 
 /**

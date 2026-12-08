@@ -11,6 +11,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import java.io.File
 
 class BahceApp : Application() {
 
@@ -28,6 +29,12 @@ class BahceApp : Application() {
 
         // Bildirimler açıksa günlük kontrol işi kurulu olsun (varsa dokunulmaz).
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            // Kamerayla çekilip eklenmemiş geçici fotoğrafları temizle (24 saatten eski)
+            val limit = System.currentTimeMillis() - 24L * 60 * 60 * 1000
+            File(cacheDir, "camera").listFiles()
+                ?.filter { it.lastModified() < limit }
+                ?.forEach { it.delete() }
+
             val s = settings.get()
             if (s.enabled) {
                 ReminderScheduler.schedule(this@BahceApp, s.hour, s.minute, replace = false)

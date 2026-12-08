@@ -1,7 +1,22 @@
 package com.bahce.takip.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import com.bahce.takip.R
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -60,21 +75,7 @@ fun HomeScreen(
     var toDelete by remember { mutableStateOf<Tree?>(null) }
 
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Bitkilerim") },
-                actions = {
-                    Text(
-                        text = "v${BuildConfig.VERSION_NAME}",
-                        style = MaterialTheme.typography.labelMedium,
-                        modifier = Modifier.padding(end = 4.dp)
-                    )
-                    IconButton(onClick = onSettings) {
-                        Icon(Icons.Default.Settings, contentDescription = "Ayarlar")
-                    }
-                }
-            )
-        },
+        topBar = { HomeHeader(onSettings = onSettings) },
         floatingActionButton = {
             FloatingActionButton(onClick = onAdd) {
                 Icon(Icons.Default.Add, contentDescription = "Yeni bitki")
@@ -205,5 +206,78 @@ private fun TreeCard(
                 }
             }
         }
+    }
+}
+
+/**
+ * Üstteki başlık satırı: küçük ikon, "Bahçe Takip" ve ayarlar düğmesi.
+ * Ayrı, yuvarlatılmış bir kart üzerinde durur; zemini ikonun renklerinin (mavi, turkuaz, yeşil) geçişidir.
+ */
+@Composable
+private fun HomeHeader(onSettings: () -> Unit) {
+    Surface(
+        modifier = Modifier
+            .statusBarsPadding()
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        shadowElevation = 6.dp,
+        color = Color.Transparent
+    ) {
+        Row(
+            modifier = Modifier
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(Color(0xFF1976D2), Color(0xFF229AA8), Color(0xFF43A047))
+                    )
+                )
+                .padding(start = 12.dp, top = 8.dp, end = 4.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            LogoMark(Modifier.size(40.dp))
+            Spacer(Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Bahçe Takip",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+                Text(
+                    text = "v${BuildConfig.VERSION_NAME}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White.copy(alpha = 0.85f)
+                )
+            }
+            IconButton(onClick = onSettings) {
+                Icon(
+                    Icons.Default.Settings,
+                    contentDescription = "Ayarlar",
+                    tint = Color.White
+                )
+            }
+        }
+    }
+}
+
+/** Uygulama ikonunun küçük, yuvarlak hali (gökyüzü, tepe ve kürekli adam). */
+@Composable
+private fun LogoMark(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color(0xFF1976D2), Color(0xFF26A69A), Color(0xFF43A047))
+                )
+            )
+            .border(1.5.dp, Color.White.copy(alpha = 0.85f), CircleShape)
+    ) {
+        Image(
+            painter = painterResource(R.drawable.ic_splash_art),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
     }
 }

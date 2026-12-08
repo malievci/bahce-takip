@@ -1,6 +1,8 @@
 package com.bahce.takip.ui
 
 import android.net.Uri
+import android.content.ActivityNotFoundException
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -28,6 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -39,6 +42,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -54,6 +58,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -88,6 +93,10 @@ fun DetailScreen(
     }
     var viewing by remember { mutableStateOf<TreePhoto?>(null) }
     var pendingUri by rememberSaveable { mutableStateOf<Uri?>(null) }
+    var pendingFromCamera by rememberSaveable { mutableStateOf(false) }
+    var pendingCameraUri by rememberSaveable { mutableStateOf<Uri?>(null) }
+    var showAddChoice by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     var tab by rememberSaveable { mutableIntStateOf(initialTab) }
 
     val activeIds = remember(records) { activeDueRecords(records).map { it.id }.toSet() }
@@ -96,7 +105,33 @@ fun DetailScreen(
     val photoPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
     ) { uri ->
-        if (uri != null) pendingUri = uri
+        if (uri != null) {
+            pendingUri = uri
+            pendingFromCamera = false
+        }
+    }
+
+    // Kamera: fotoğraf önbelleğe çekilir, onay ekranında ✓ ile eklenir.
+    // Kamera uygulaması açıkken ekran yeniden oluşturulabileceği için adres kaydedilir.
+    val cameraLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.TakePicture()
+    ) { success ->
+        if (success) {
+            pendingUri = pendingCameraUri
+            pendingFromCamera = true
+        }
+        pendingCameraUri = null
+    }
+
+    fun launchCamera() {
+        val uri = newCameraUri(context, "foto")
+        pendingCameraUri = uri
+        try {
+            cameraLauncher.launch(uri)
+        } catch (e: ActivityNotFoundException) {
+            pendingCameraUri = null
+            Toast.makeText(context, "Kamera uygulaması bulunamadı", Toast.LENGTH_SHORT).show()
+        }
     }
 
     Scaffold(
@@ -118,9 +153,7 @@ fun DetailScreen(
         floatingActionButton = {
             FloatingActionButton(onClick = {
                 if (tab == 0) {
-                    photoPicker.launch(
-                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                    )
+                    showAddChoice = true
                 } else {
                     onAddMaintenance()
                 }
@@ -213,12 +246,46 @@ fun DetailScreen(
     pendingUri?.let { uri ->
         AddPhotoDialog(
             uri = uri,
+            fromCamera = pendingFromCamera,
             vm = vm,
             onSave = { takenDate, dateSource, note ->
                 vm.addPhoto(treeId, uri, takenDate, dateSource, note)
                 pendingUri = null
             },
             onCancel = { pendingUri = null }
+        )
+    }
+
+    if (showAddChoice) {
+        AlertDialog(
+            onDismissRequest = { showAddChoice = false },
+            title = { Text("Fotoğraf ekle") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ActionButton(
+                        text = "Galeriden seç",
+                        onClick = {
+                            showAddChoice = false
+                            photoPicker.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    ActionButton(
+                        text = "Kamera ile çek",
+                        onClick = {
+                            showAddChoice = false
+                            launchCamera()
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { showAddChoice = false }) { Text("Vazgeç") }
+            }
         )
     }
 }

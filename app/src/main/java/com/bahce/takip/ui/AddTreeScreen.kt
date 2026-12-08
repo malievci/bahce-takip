@@ -1,6 +1,8 @@
 package com.bahce.takip.ui
 
+import android.content.ActivityNotFoundException
 import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -44,6 +46,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.FileProvider
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.bahce.takip.data.Tree
@@ -103,6 +107,32 @@ private fun TreeForm(vm: TreeViewModel, existing: Tree?, onBack: () -> Unit) {
     val coverPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
     ) { uri -> if (uri != null) coverUri = uri }
+
+    val context = LocalContext.current
+
+    // Kamera: fotoğraf uygulamanın önbellek klasörüne çekilir, kayıtta kalıcı klasöre kopyalanır.
+    // Kamera uygulaması açıkken ekran yeniden oluşturulabileceği için adres kaydedilir.
+    var pendingCameraUri by rememberSaveable { mutableStateOf<Uri?>(null) }
+
+    val cameraLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.TakePicture()
+    ) { success ->
+        if (success) coverUri = pendingCameraUri
+        pendingCameraUri = null
+    }
+
+    fun launchCamera() {
+        val dir = File(context.cacheDir, "camera").apply { mkdirs() }
+        val file = File(dir, "kapak_${System.currentTimeMillis()}.jpg")
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        pendingCameraUri = uri
+        try {
+            cameraLauncher.launch(uri)
+        } catch (e: ActivityNotFoundException) {
+            pendingCameraUri = null
+            Toast.makeText(context, "Kamera uygulaması bulunamadı", Toast.LENGTH_SHORT).show()
+        }
+    }
 
     val preview: Any? = coverUri ?: existing?.coverPhotoPath?.let { File(it) }
 
@@ -188,23 +218,27 @@ private fun TreeForm(vm: TreeViewModel, existing: Tree?, onBack: () -> Unit) {
                 modifier = Modifier.fillMaxWidth()
             )
 
-            OutlinedButton(
+            ActionButton(
+                text = "Dikim tarihi: ${formatDate(dateIso)}",
                 onClick = { showDatePicker = true },
                 modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Dikim tarihi: ${formatDate(dateIso)}")
-            }
+            )
 
-            OutlinedButton(
+            ActionButton(
+                text = if (preview == null) "Kapak fotoğrafı seç" else "Kapak fotoğrafını değiştir",
                 onClick = {
                     coverPicker.launch(
                         PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                     )
                 },
                 modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(if (preview == null) "Kapak fotoğrafı seç" else "Kapak fotoğrafını değiştir")
-            }
+            )
+
+            ActionButton(
+                text = "Kamera ile çek",
+                onClick = { launchCamera() },
+                modifier = Modifier.fillMaxWidth()
+            )
 
             if (preview != null) {
                 AsyncImage(

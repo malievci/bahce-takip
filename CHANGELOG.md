@@ -1,5 +1,34 @@
 # Değişiklik Notları
 
+## 0.9.0 (versionCode 10)
+
+Yeni:
+- Bitki detayında Fotoğraflar sekmesindeki **+** düğmesi artık "Galeriden seç" ve "Kamera ile çek" seçenekleri sunar
+- Fotoğraf eklerken (galeriden ya da kameradan) tam ekran bir onay ekranı açılır: önizleme, tarih, not. **Üstteki ✓ işaretine** dokununca fotoğraf eklenir, soldaki ✕ ile vazgeçilir
+- Kamerayla çekilen fotoğrafın tarihi otomatik olarak çekim anıdır ("şimdi çekildi"), tarih seçici açılmaz. İstenirse tarih değiştirilebilir
+- Eklenmemiş geçici kamera fotoğrafları 24 saat sonra uygulama açılışında temizlenir
+
+Veri:
+- Veritabanı değişmedi. Yeni tarih kaynağı değeri: `CAMERA` (EXIF ve MANUAL'in yanında)
+
+Bilinen eksikler:
+- Metinler hâlâ kodda yazılı (strings.xml'e taşınacak)
+
+## 0.8.0 (versionCode 9)
+
+Yeni:
+- Ana ekran başlığı yenilendi: "Bitkilerim" yerine küçük uygulama ikonu ve yanında "Bahçe Takip" yazısı. Başlık satırı (ayarlar düğmesi dahil) ayrı, yuvarlatılmış bir kart üzerinde durur. Kartın zemini ikonun renklerinin (mavi, turkuaz, yeşil) geçişidir
+- Yeni bitki (ve düzenleme) formunda "Kapak fotoğrafı seç" düğmesinin altında **"Kamera ile çek"**: kamera uygulaması açılır, çekilen fotoğraf kapak olarak eklenir. Ayrı bir kamera izni gerekmez
+- Formdaki düğmeler (Dikim tarihi, Kapak fotoğrafı seç, Kamera ile çek) artık dolgulu, koyu turkuaz-yeşil tonlu ve kenarlıklı; düğme olduğu açıkça belli olur
+
+Teknik:
+- Kamera için FileProvider eklendi (önbellekteki `camera/` klasörü), AndroidManifest güncellendi
+- Düğme stili tek yerde: `ActionButton` (ui/AppButtons.kt)
+
+Bilinen eksikler:
+- Galerideki fotoğraf ekleme akışında (bitki detayı) kamera seçeneği henüz yok
+- Metinler hâlâ kodda yazılı (strings.xml'e taşınacak)
+
 ## 0.7.0 (versionCode 8)
 
 Yeni:
