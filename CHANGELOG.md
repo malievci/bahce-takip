@@ -9,6 +9,9 @@ Yeni:
 - **Koyu tema:** Telefon koyu temadaysa uygulama da koyu açılır. Arka plandaki ikon görseli koyu tona doğru soluklaşır, kartlar ve formlar koyu renklere geçer, açılışta beyaz parlama olmaz
 - Üst çubuk ve ayar satırları hafif opak bir zemin üzerinde durur, arka plan görseli üzerinde daha kolay okunur
 - Takip ekranı, Bahçe Oyunu ve sulama takvimi de tema renklerini kullanır, koyu temada okunur kalır
+- **Ana sayfa yenilendi:** "Takip listesi" ve "Bahçe Oyunu" düğmeleri yerine yan yana iki kısayol kartı. Takip kartı durumu da gösterir ("2 iş gecikti" kırmızı, "Bugün 1 iş", "Bu hafta 3 iş" ya da "Bekleyen iş yok"). Bahçe Oyunu kartı yerleşik bitki sayısını gösterir
+- **Arama kutusu:** Yuvarlak, dolgulu kutu; temizle (x) düğmesi var, klavyedeki Ara tuşu klavyeyi kapatır. 6'dan az bitki varken gizlenir. Arama sırasında kısayol kartları gizlenir, sonuçlar en üste gelir
+- **Yazı logosu:** "Bahçe Takip" yazısı serif "Bahçe" ve aralıklı "TAKİP" olarak yeniden tasarlandı. Açılış ekranında büyük hali ve "Bitkilerinizin bakım defteri" alt başlığı, ana sayfanın üst çubuğunda küçük hali var. Sürüm numarası üst çubuktan kaldırıldı (Ayarlar'da ve açılış ekranında görünür)
 - Uygulama tüm Android sürümlerinde durum ve gezinme çubuklarının arkasına kadar uzanır (Android 15'teki görünümle aynı)
 
 Düzeltmeler:
