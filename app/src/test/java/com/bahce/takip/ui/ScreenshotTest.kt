@@ -9,6 +9,9 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import com.bahce.takip.MainActivity
 import com.bahce.takip.data.Category
+import com.bahce.takip.data.GardenCell
+import com.bahce.takip.data.GeneralKind
+import com.bahce.takip.data.GeneralNote
 import com.bahce.takip.data.MaintenanceRecord
 import com.bahce.takip.data.MaintenanceType
 import com.bahce.takip.data.Tree
@@ -84,6 +87,87 @@ class ScreenshotTest {
         )
     }
 
+    // ---- Takip ----
+
+    @Test
+    fun takip_yapilacaklar() = capture("08_takip_yapilacaklar") {
+        TrackerContent(
+            tasks = listOf(
+                task(sampleTrees[0], MaintenanceType.ILACLAMA, -3, id = 1),
+                task(sampleTrees[5], MaintenanceType.SULAMA, 0, id = 2),
+                task(sampleTrees[2], MaintenanceType.GUBRELEME, 1, id = 3),
+                task(sampleTrees[3], MaintenanceType.BUDAMA, 12, id = 4)
+            ),
+            notes = sampleNotes,
+            onBack = {}, onOpenTree = {}, onDone = {}, onAddNote = {}, onNoteLongPress = {}
+        )
+    }
+
+    @Test
+    fun takip_bos() = capture("09_takip_bos") {
+        TrackerContent(
+            tasks = emptyList(), notes = emptyList(),
+            onBack = {}, onOpenTree = {}, onDone = {}, onAddNote = {}, onNoteLongPress = {}
+        )
+    }
+
+    @Test
+    fun takip_genelNotlar() = capture("10_takip_genel_notlar") {
+        TrackerContent(
+            tasks = emptyList(), notes = sampleNotes,
+            onBack = {}, onOpenTree = {}, onDone = {}, onAddNote = {}, onNoteLongPress = {},
+            initialTab = 1
+        )
+    }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun takip_koyuTema() = capture("11_takip_koyu") {
+        TrackerContent(
+            tasks = listOf(
+                task(sampleTrees[0], MaintenanceType.ILACLAMA, -3, id = 1),
+                task(sampleTrees[2], MaintenanceType.GUBRELEME, 1, id = 2)
+            ),
+            notes = sampleNotes,
+            onBack = {}, onOpenTree = {}, onDone = {}, onAddNote = {}, onNoteLongPress = {}
+        )
+    }
+
+    // ---- Bahçe Oyunu ----
+
+    @Test
+    fun bahceOyunu() = capture("12_bahce_oyunu") {
+        GardenContent(
+            cells = sampleCells, trees = sampleTrees, status = sampleStatus, moving = false,
+            onBack = {}, onCancelMove = {}, onCellClick = { _, _, _ -> }
+        )
+    }
+
+    @Test
+    fun bahceOyunu_tasima() = capture("13_bahce_oyunu_tasima") {
+        GardenContent(
+            cells = sampleCells, trees = sampleTrees, status = sampleStatus, moving = true,
+            onBack = {}, onCancelMove = {}, onCellClick = { _, _, _ -> }
+        )
+    }
+
+    @Test
+    fun bahceOyunu_bos() = capture("14_bahce_oyunu_bos") {
+        GardenContent(
+            cells = emptyList(), trees = sampleTrees, status = emptyMap(), moving = false,
+            onBack = {}, onCancelMove = {}, onCellClick = { _, _, _ -> }
+        )
+    }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun bahceOyunu_koyuTema() = capture("15_bahce_oyunu_koyu") {
+        GardenContent(
+            cells = sampleCells, trees = sampleTrees, status = sampleStatus, moving = false,
+            onBack = {}, onCancelMove = {}, onCellClick = { _, _, _ -> }
+        )
+    }
+
     // ---- yardımcılar ----
 
     /** Uygulamadaki gibi: tema, arkada soluk ikon görseli ve ekran. */
@@ -115,10 +199,12 @@ class ScreenshotTest {
         )
     }
 
-    private fun task(tree: Tree, type: MaintenanceType, daysFromToday: Long): TaskItem {
+    /** [id]: Takip listesi kayıt id'sini anahtar olarak kullanır, aynı listede benzersiz olmalı. */
+    private fun task(tree: Tree, type: MaintenanceType, daysFromToday: Long, id: Long = 0): TaskItem {
         val today = LocalDate.now()
         return TaskItem(
             record = MaintenanceRecord(
+                id = id,
                 treeId = tree.id,
                 type = type.name,
                 date = today.minusDays(30).toString(),
@@ -138,6 +224,24 @@ class ScreenshotTest {
         tree(6, "Domates", "Domates", Category.BOSTAN, "Sera"),
         tree(7, "Sivri biber", "Biber", Category.BOSTAN, "Sera")
     )
+
+    private val sampleNotes = listOf(
+        GeneralNote(
+            id = 1, kind = GeneralKind.PLAN, date = LocalDate.now().plusDays(10).toString(),
+            text = "Sonbaharda arka bahçeye iki fidan dikilecek. Toprak önceden hazırlanmalı."
+        ),
+        GeneralNote(id = 2, kind = GeneralKind.NOT, date = LocalDate.now().minusDays(2).toString(), text = "Dün gece kırağı düştü, seradaki fideler iyi.")
+    )
+
+    /** Izgara: sağlıklı, solgun (3 gün gecikmiş), kuruyor (10 gün gecikmiş) gerçek bitkiler ve bir harici bitki. */
+    private val sampleCells = listOf(
+        GardenCell(id = 1, gridX = 0, gridY = 0, treeId = 1),
+        GardenCell(id = 2, gridX = 1, gridY = 0, treeId = 3),
+        GardenCell(id = 3, gridX = 3, gridY = 1, treeId = 4),
+        GardenCell(id = 4, gridX = 5, gridY = 2, treeId = 6),
+        GardenCell(id = 5, gridX = 2, gridY = 3, treeId = null, extraName = "Ortanca", extraSpecies = "Hydrangea")
+    )
+    private val sampleStatus = mapOf(1L to 5L, 3L to -3L, 4L to -10L, 6L to 0L)
 
     private fun tree(id: Long, name: String, type: String, category: String, location: String?) =
         Tree(

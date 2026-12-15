@@ -34,58 +34,22 @@ import java.io.File
 import java.time.LocalDate
 
 /** Takip: tüm bitkilerin yapılacakları ve genel notlar/planlar. */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun TrackerScreen(vm: TreeViewModel, onBack: () -> Unit, onOpenTree: (Long) -> Unit) {
     val tasks by vm.tasks.collectAsState()
     val notes by vm.generalNotes().collectAsState(initial = emptyList())
-    var tab by rememberSaveable { mutableIntStateOf(0) }
     var adding by remember { mutableStateOf(false) }
     var toDelete by remember { mutableStateOf<GeneralNote?>(null) }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Takip") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
-                    }
-                }
-            )
-        },
-        floatingActionButton = {
-            if (tab == 1) {
-                FloatingActionButton(onClick = { adding = true }) {
-                    Icon(Icons.Default.Add, contentDescription = "Genel not ekle")
-                }
-            }
-        }
-    ) { padding ->
-        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-            TabRow(selectedTabIndex = tab) {
-                Tab(
-                    selected = tab == 0,
-                    onClick = { tab = 0 },
-                    text = { Text("Yapılacaklar (${tasks.size})") }
-                )
-                Tab(
-                    selected = tab == 1,
-                    onClick = { tab = 1 },
-                    text = { Text("Genel notlar (${notes.size})") }
-                )
-            }
-            if (tab == 0) {
-                TaskList(
-                    tasks = tasks,
-                    onDone = { vm.markDone(it) },
-                    onOpen = onOpenTree
-                )
-            } else {
-                GeneralList(notes = notes, onLong = { toDelete = it })
-            }
-        }
-    }
+    TrackerContent(
+        tasks = tasks,
+        notes = notes,
+        onBack = onBack,
+        onOpenTree = onOpenTree,
+        onDone = { vm.markDone(it) },
+        onAddNote = { adding = true },
+        onNoteLongPress = { toDelete = it }
+    )
 
     if (adding) {
         GeneralNoteDialog(
@@ -112,6 +76,69 @@ fun TrackerScreen(vm: TreeViewModel, onBack: () -> Unit, onOpenTree: (Long) -> U
                 TextButton(onClick = { toDelete = null }) { Text("Vazgeç") }
             }
         )
+    }
+}
+
+/**
+ * Takip ekranının görünümü. Veriyi parametre olarak alır, ViewModel'e bağlı değildir;
+ * böylece ekran görüntüsü testlerinde örnek veriyle çizilebilir.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun TrackerContent(
+    tasks: List<TaskItem>,
+    notes: List<GeneralNote>,
+    onBack: () -> Unit,
+    onOpenTree: (Long) -> Unit,
+    onDone: (Long) -> Unit,
+    onAddNote: () -> Unit,
+    onNoteLongPress: (GeneralNote) -> Unit,
+    initialTab: Int = 0
+) {
+    var tab by rememberSaveable { mutableIntStateOf(initialTab) }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Takip") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
+                    }
+                }
+            )
+        },
+        floatingActionButton = {
+            if (tab == 1) {
+                FloatingActionButton(onClick = onAddNote) {
+                    Icon(Icons.Default.Add, contentDescription = "Genel not ekle")
+                }
+            }
+        }
+    ) { padding ->
+        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+            TabRow(selectedTabIndex = tab) {
+                Tab(
+                    selected = tab == 0,
+                    onClick = { tab = 0 },
+                    text = { Text("Yapılacaklar (${tasks.size})") }
+                )
+                Tab(
+                    selected = tab == 1,
+                    onClick = { tab = 1 },
+                    text = { Text("Genel notlar (${notes.size})") }
+                )
+            }
+            if (tab == 0) {
+                TaskList(
+                    tasks = tasks,
+                    onDone = onDone,
+                    onOpen = onOpenTree
+                )
+            } else {
+                GeneralList(notes = notes, onLong = onNoteLongPress)
+            }
+        }
     }
 }
 

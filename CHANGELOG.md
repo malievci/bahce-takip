@@ -26,7 +26,7 @@ Veri:
 Geliştirme:
 - İlk unit testler: bakım mantığı (bekleyen işler, "Yapıldı" hesabı), aralık hesabı ve tür kataloğu araması, hatırlatıcı türü seçimi, yedek okuma (kategori, bahçe ızgarası ve genel notlar dahil) ve veritabanı migration'ı (ilk sürümden 9'a, veri korunarak)
 - CI her derlemede unit testleri ve lint'i çalıştırır. Testler başarısızsa APK derlenmez. Test ve lint raporları Actions > Artifacts altında
-- Ekran görüntüsü testleri (Roborazzi): açılış ve ana sayfa örnek veriyle, açık ve koyu temada emülatörsüz çizilir. PNG'ler Actions > Artifacts > "ekran-goruntuleri" altında
+- Ekran görüntüsü testleri (Roborazzi): açılış, ana sayfa, Takip ve Bahçe Oyunu ekranları örnek veriyle, açık ve koyu temada emülatörsüz çizilir. PNG'ler Actions > Artifacts > "ekran-goruntuleri" altında
 - Lint şimdilik derlemeyi durdurmaz, yalnızca rapor üretir (ilk rapor temizlendikten sonra zorunlu yapılacak)
 
 ## 0.15.0 (versionCode 16)

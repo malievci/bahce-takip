@@ -30,7 +30,6 @@ import java.io.File
  * Bahçe oyunu: 6 x 4 ızgara. Gerçek bitkiler bakım durumuna göre solar (gecikmiş bakım),
  * harici bitkiler oyuna özeldir ve hiçbir zaman solmaz. Oyundan gerçek bitkilere veri yazılmaz.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GardenScreen(vm: TreeViewModel, onBack: () -> Unit) {
     val cells by vm.garden.collectAsState()
@@ -41,83 +40,28 @@ fun GardenScreen(vm: TreeViewModel, onBack: () -> Unit) {
     var menuCell by remember { mutableStateOf<GardenCell?>(null) }
     var movingCell by remember { mutableStateOf<GardenCell?>(null) }
 
-    val byPos = cells.associateBy { it.gridX to it.gridY }
     val treeById = trees.associateBy { it.id }
     val placedTreeIds = cells.mapNotNull { it.treeId }.toSet()
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Bahçe Oyunu") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
-                    }
+    GardenContent(
+        cells = cells,
+        trees = trees,
+        status = status,
+        moving = movingCell != null,
+        onBack = onBack,
+        onCancelMove = { movingCell = null },
+        onCellClick = { x, y, cell ->
+            val moving = movingCell
+            when {
+                cell == null && moving != null -> {
+                    vm.moveCell(moving, x, y)
+                    movingCell = null
                 }
-            )
-        }
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                text = if (movingCell == null) {
-                    "Boş hücreye dokunarak bitki ekleyin. Dolu hücreye dokunursanız taşıyabilir veya kaldırabilirsiniz."
-                } else {
-                    "Taşımak için boş bir hücreye dokunun."
-                },
-                style = MaterialTheme.typography.bodyMedium
-            )
-            if (movingCell != null) {
-                ActionButton(
-                    text = "Taşımayı iptal et",
-                    onClick = { movingCell = null },
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-
-            for (y in 0 until Garden.ROWS) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    for (x in 0 until Garden.COLS) {
-                        val cell = byPos[x to y]
-                        val overdue = cell?.treeId?.let { status[it] }?.let { -it }
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .aspectRatio(1f)
-                                .clip(RoundedCornerShape(10.dp))
-                                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(10.dp))
-                                .clickable {
-                                    val moving = movingCell
-                                    when {
-                                        cell == null && moving != null -> {
-                                            vm.moveCell(moving, x, y)
-                                            movingCell = null
-                                        }
-                                        cell == null -> emptyAt = x to y
-                                        else -> menuCell = cell
-                                    }
-                                }
-                        ) {
-                            CellContent(
-                                cell = cell,
-                                tree = cell?.treeId?.let { treeById[it] },
-                                overdue = overdue
-                            )
-                        }
-                    }
-                }
+                cell == null -> emptyAt = x to y
+                else -> menuCell = cell
             }
         }
-    }
+    )
 
     emptyAt?.let { (x, y) ->
         PlacePicker(
@@ -157,6 +101,92 @@ fun GardenScreen(vm: TreeViewModel, onBack: () -> Unit) {
         )
     }
 }
+
+/**
+ * Bahçe Oyunu ekranının görünümü. Veriyi parametre olarak alır, ViewModel'e bağlı değildir;
+ * böylece ekran görüntüsü testlerinde örnek veriyle çizilebilir.
+ *
+ * [status]: bitki id -> en yakın bekleyen işe kalan gün (negatif = gecikmiş).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun GardenContent(
+    cells: List<GardenCell>,
+    trees: List<Tree>,
+    status: Map<Long, Long>,
+    moving: Boolean,
+    onBack: () -> Unit,
+    onCancelMove: () -> Unit,
+    onCellClick: (x: Int, y: Int, cell: GardenCell?) -> Unit
+) {
+    val byPos = cells.associateBy { it.gridX to it.gridY }
+    val treeById = trees.associateBy { it.id }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Bahçe Oyunu") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
+                    }
+                }
+            )
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = if (!moving) {
+                    "Boş hücreye dokunarak bitki ekleyin. Dolu hücreye dokunursanız taşıyabilir veya kaldırabilirsiniz."
+                } else {
+                    "Taşımak için boş bir hücreye dokunun."
+                },
+                style = MaterialTheme.typography.bodyMedium
+            )
+            if (moving) {
+                ActionButton(
+                    text = "Taşımayı iptal et",
+                    onClick = onCancelMove,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            for (y in 0 until Garden.ROWS) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    for (x in 0 until Garden.COLS) {
+                        val cell = byPos[x to y]
+                        val overdue = cell?.treeId?.let { status[it] }?.let { -it }
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .aspectRatio(1f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(10.dp))
+                                .clickable { onCellClick(x, y, cell) }
+                        ) {
+                            CellContent(
+                                cell = cell,
+                                tree = cell?.treeId?.let { treeById[it] },
+                                overdue = overdue
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 
 @Composable
 private fun CellContent(cell: GardenCell?, tree: Tree?, overdue: Long?) {
