@@ -1,5 +1,16 @@
 # Değişiklik Notları
 
+## 0.11.1 (versionCode 13)
+
+Düzeltmeler:
+- **Yedekte kategori kayboluyordu:** Bitkilerin kategorisi (Ağaçlar, Çiçekler, Bostan) artık yedeğe yazılır ve geri yüklenir. 0.11.0 ile alınan yedeklerde kategori bilgisi yoktur, bu yedeklerden geri yüklenen bitkiler "Ağaçlar" altında gelir
+- **Çift kayıt:** Bitki ve bakım formlarında "Kaydet" düğmesi kayıt sürerken kilitlenir. İki kez basınca aynı kayıt iki kez eklenmez
+- **Kaçırılan hatırlatıcılar:** Telefon kapalıyken ya da günlük kontrol çalışamadığı için kaçırılan işler için bir kez "Gecikti" bildirimi gelir (en çok 7 gün geriye bakılır, eski gecikmeler için bildirim yağmuru olmaz)
+- **Hata mesajları:** Kaydetme, silme ya da fotoğraf ekleme başarısız olursa artık kısa bir uyarı gösterilir (önceden sessizce yok sayılıyordu)
+
+Veri:
+- Veritabanı değişmedi (sürüm 7). Yedek biçimi aynı (formatVersion 1), data.json'daki bitkilere "category" eklendi
+
 ## 0.11.0 (versionCode 12)
 
 Yeni:

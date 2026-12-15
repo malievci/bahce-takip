@@ -19,6 +19,7 @@ object NotificationHelper {
     const val EXTRA_RECORD_ID = "recordId"
     const val KIND_DAY_BEFORE = "DAY_BEFORE"
     const val KIND_DUE_DAY = "DUE_DAY"
+    const val KIND_OVERDUE = "OVERDUE"
 
     fun createChannel(context: Context) {
         val channel = NotificationChannel(
@@ -31,9 +32,19 @@ object NotificationHelper {
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 
-    fun show(context: Context, tree: Tree, record: MaintenanceRecord, kind: String) {
+    fun show(
+        context: Context,
+        tree: Tree,
+        record: MaintenanceRecord,
+        kind: String,
+        overdueDays: Long = 0L
+    ) {
         val name = displayName(record)
-        val text = if (kind == KIND_DUE_DAY) "$name bugün yapılmalı" else "Yarın: $name"
+        val text = when (kind) {
+            KIND_DUE_DAY -> "$name bugün yapılmalı"
+            KIND_OVERDUE -> "Gecikti: $name ($overdueDays gün)"
+            else -> "Yarın: $name"
+        }
         val requestCode = record.id.toInt()
 
         val openIntent = Intent(context, MainActivity::class.java).apply {
@@ -63,7 +74,7 @@ object NotificationHelper {
             .build()
 
         try {
-            // Aynı kayıt için 1 gün önceki bildirim, tarih günündekiyle yer değiştirir.
+            // Aynı kayıt için önceki bildirim (1 gün önce, tarih günü) yenisiyle yer değiştirir.
             NotificationManagerCompat.from(context).notify(requestCode, notification)
         } catch (e: SecurityException) {
             // İzin yoksa bildirim gösterilmez.

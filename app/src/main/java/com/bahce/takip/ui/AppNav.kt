@@ -1,10 +1,12 @@
 package com.bahce.takip.ui
 
+import android.widget.Toast
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -20,6 +22,14 @@ fun AppNav(
     val nav = rememberNavController()
     val vm: TreeViewModel = viewModel()
     val treeArg = listOf(navArgument("treeId") { type = NavType.LongType })
+    val context = LocalContext.current
+
+    // Kaydetme, silme gibi işlemler başarısız olursa kullanıcıya kısa bir uyarı gösterilir.
+    LaunchedEffect(vm) {
+        vm.errors.collect { message ->
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+        }
+    }
 
     // Bildirime dokunulunca ilgili ağacın bakım sekmesi açılır.
     LaunchedEffect(openTreeId) {

@@ -2,6 +2,7 @@ package com.bahce.takip.ui
 
 import android.app.Application
 import android.net.Uri
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.bahce.takip.BahceApp
@@ -15,7 +16,11 @@ import com.bahce.takip.data.PlantNote
 import com.bahce.takip.data.Tree
 import com.bahce.takip.data.TreePhoto
 import com.bahce.takip.data.TreeRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -55,6 +60,38 @@ class TreeViewModel(application: Application) : AndroidViewModel(application) {
     suspend fun applyTemplates(speciesId: Long, start: LocalDate): ApplyResult =
         repo.applyTemplates(speciesId, start)
 
+    // ---- Hata bildirimi ----
+
+    private val _errors = MutableSharedFlow<String>(extraBufferCapacity = 4)
+
+    /** Kullanıcıya gösterilecek hata mesajları (AppNav kısa bir uyarı olarak gösterir). */
+    val errors: SharedFlow<String> = _errors.asSharedFlow()
+
+    /**
+     * Arka plan işini çalıştırır. Başarılıysa [onSuccess], hata olursa kullanıcıya [errorText]
+     * gösterilir ve [onFailure] çağrılır (örneğin Kaydet düğmesini yeniden etkinleştirmek için).
+     */
+    private fun <T> runTask(
+        errorText: String,
+        onSuccess: (T) -> Unit = {},
+        onFailure: () -> Unit = {},
+        block: suspend () -> T
+    ) {
+        viewModelScope.launch {
+            val result = try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, errorText, e)
+                _errors.tryEmit(errorText)
+                onFailure()
+                return@launch
+            }
+            onSuccess(result)
+        }
+    }
+
     // ---- Ağaçlar ----
 
     fun addTree(
@@ -65,13 +102,10 @@ class TreeViewModel(application: Application) : AndroidViewModel(application) {
         coverUri: Uri?,
         coverFromCamera: Boolean = false,
         category: String = Category.AGAC,
+        onFailure: () -> Unit = {},
         onDone: (Long) -> Unit
-    ) {
-        viewModelScope.launch {
-            runCatching {
-                repo.addTree(name, species, location, plantingDate, coverUri, coverFromCamera, category)
-            }.onSuccess { onDone(it) }
-        }
+    ) = runTask("Bitki kaydedilemedi", onDone, onFailure) {
+        repo.addTree(name, species, location, plantingDate, coverUri, coverFromCamera, category)
     }
 
     fun updateTree(
@@ -83,99 +117,74 @@ class TreeViewModel(application: Application) : AndroidViewModel(application) {
         coverUri: Uri?,
         coverFromCamera: Boolean = false,
         category: String = Category.AGAC,
+        onFailure: () -> Unit = {},
         onDone: () -> Unit
-    ) {
-        viewModelScope.launch {
-            runCatching {
-                repo.updateTree(tree, name, species, location, plantingDate, coverUri, coverFromCamera, category)
-            }.onSuccess { onDone() }
-        }
+    ) = runTask<Unit>("Bitki kaydedilemedi", { onDone() }, onFailure) {
+        repo.updateTree(tree, name, species, location, plantingDate, coverUri, coverFromCamera, category)
     }
 
-    fun deleteTree(tree: Tree) {
-        viewModelScope.launch {
-            repo.deleteTree(tree)
-        }
+    fun deleteTree(tree: Tree) = runTask<Unit>("Bitki silinemedi") {
+        repo.deleteTree(tree)
     }
 
     // ---- Bitki notları ----
 
     fun notes(treeId: Long) = repo.notes(treeId)
 
-    fun addNote(treeId: Long, date: String, text: String) {
-        viewModelScope.launch {
-            runCatching { repo.addNote(treeId, date, text) }
-        }
+    fun addNote(treeId: Long, date: String, text: String) = runTask("Not kaydedilemedi") {
+        repo.addNote(treeId, date, text)
     }
 
-    fun deleteNote(note: PlantNote) {
-        viewModelScope.launch {
-            runCatching { repo.deleteNote(note) }
-        }
+    fun deleteNote(note: PlantNote) = runTask<Unit>("Not silinemedi") {
+        repo.deleteNote(note)
     }
 
     // ---- Fotoğraflar ----
 
-    fun addPhoto(treeId: Long, uri: Uri, takenDate: String, dateSource: String, note: String?) {
-        viewModelScope.launch {
-            runCatching { repo.addPhoto(treeId, uri, takenDate, dateSource, note) }
+    fun addPhoto(treeId: Long, uri: Uri, takenDate: String, dateSource: String, note: String?) =
+        runTask("Fotoğraf eklenemedi") {
+            repo.addPhoto(treeId, uri, takenDate, dateSource, note)
         }
-    }
 
-    fun setCover(tree: Tree, photo: TreePhoto) {
-        viewModelScope.launch {
-            repo.setCover(tree, photo)
-        }
+    fun setCover(tree: Tree, photo: TreePhoto) = runTask<Unit>("Kapak fotoğrafı değiştirilemedi") {
+        repo.setCover(tree, photo)
     }
 
     // ---- Bakım kayıtları ----
 
-    fun saveMaintenance(record: MaintenanceRecord, onDone: () -> Unit) {
-        viewModelScope.launch {
-            runCatching { repo.saveMaintenance(record) }
-                .onSuccess { onDone() }
+    fun saveMaintenance(record: MaintenanceRecord, onFailure: () -> Unit = {}, onDone: () -> Unit) =
+        runTask<Unit>("Bakım kaydı kaydedilemedi", { onDone() }, onFailure) {
+            repo.saveMaintenance(record)
         }
-    }
 
-    fun deleteMaintenance(record: MaintenanceRecord, onDone: () -> Unit) {
-        viewModelScope.launch {
-            runCatching { repo.deleteMaintenance(record) }
-                .onSuccess { onDone() }
+    fun deleteMaintenance(record: MaintenanceRecord, onDone: () -> Unit) =
+        runTask<Unit>("Bakım kaydı silinemedi", { onDone() }) {
+            repo.deleteMaintenance(record)
         }
-    }
 
     // ---- Türler ve şablonlar ----
 
-    fun saveSpecies(species: Species, onDone: (Long) -> Unit) {
-        viewModelScope.launch {
-            runCatching { repo.saveSpecies(species) }
-                .onSuccess { onDone(it) }
-        }
-    }
+    fun saveSpecies(species: Species, onDone: (Long) -> Unit) =
+        runTask("Tür kaydedilemedi", onDone) { repo.saveSpecies(species) }
 
-    fun deleteSpecies(species: Species, onDone: () -> Unit) {
-        viewModelScope.launch {
-            runCatching { repo.deleteSpecies(species) }
-                .onSuccess { onDone() }
-        }
-    }
+    fun deleteSpecies(species: Species, onDone: () -> Unit) =
+        runTask<Unit>("Tür silinemedi", { onDone() }) { repo.deleteSpecies(species) }
 
-    fun saveTask(task: SpeciesTask) {
-        viewModelScope.launch {
-            runCatching { repo.saveTask(task) }
-        }
-    }
+    fun saveTask(task: SpeciesTask) = runTask("Şablon kaydedilemedi") { repo.saveTask(task) }
 
-    fun deleteTask(task: SpeciesTask) {
-        viewModelScope.launch {
-            runCatching { repo.deleteTask(task) }
-        }
-    }
+    fun deleteTask(task: SpeciesTask) = runTask<Unit>("Şablon silinemedi") { repo.deleteTask(task) }
 
-    fun applyTemplatesToTree(treeId: Long, speciesId: Long, start: LocalDate, onDone: () -> Unit) {
-        viewModelScope.launch {
-            runCatching { repo.applyTemplatesToTree(treeId, speciesId, start) }
-            onDone()
+    /** Bitki zaten eklendiği için şablonlar eklenemese de ekran kapanır (onDone her durumda çağrılır). */
+    fun applyTemplatesToTree(treeId: Long, speciesId: Long, start: LocalDate, onDone: () -> Unit) =
+        runTask(
+            "Bakım hatırlatıcıları eklenemedi",
+            onSuccess = { _: ApplyResult -> onDone() },
+            onFailure = onDone
+        ) {
+            repo.applyTemplatesToTree(treeId, speciesId, start)
         }
+
+    private companion object {
+        const val TAG = "TreeViewModel"
     }
 }

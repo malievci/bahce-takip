@@ -104,7 +104,7 @@ fun SettingsScreen(
             ListItem(
                 headlineContent = { Text("Bildirimler") },
                 supportingContent = {
-                    Text("Bakım işinden 1 gün önce ve tarih gününde hatırlatma gelir")
+                    Text("Bakım işinden 1 gün önce ve tarih gününde hatırlatma gelir. Kaçırılan işler için bir kez gecikme hatırlatması gelir.")
                 },
                 trailingContent = {
                     Switch(
@@ -156,7 +156,7 @@ fun SettingsScreen(
                 },
                 headlineContent = { Text("Hatırlatıcıları şimdi kontrol et") },
                 supportingContent = {
-                    Text("Bugün ve yarın yapılacak işlerin bildirimini hemen gönderir. Gönderilmiş bildirim tekrar gelmez.")
+                    Text("Bugün, yarın ve son 7 günde gecikmiş işlerin bildirimini hemen gönderir. Gönderilmiş bildirim tekrar gelmez.")
                 }
             )
 

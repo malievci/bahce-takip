@@ -95,6 +95,7 @@ class BackupManager(
                     "cover" to entryFor(t.coverPhotoPath),
                     "speciesId" to t.speciesId,
                     "location" to t.location,
+                    "category" to t.category,
                     "createdAt" to t.createdAt
                 )
             )
@@ -356,6 +357,8 @@ private fun parse(data: JSONObject, extracted: Set<String>, photosDir: File): Pa
             coverPhotoPath = coverName?.takeIf { it in extracted }?.let { pathOf(it) },
             speciesId = o.lng("speciesId"),
             location = o.str("location"),
+            // 0.11.0 öncesi yedeklerde kategori yoktur, varsayılan Ağaç kabul edilir
+            category = o.str("category")?.takeIf { it in Category.all } ?: Category.AGAC,
             createdAt = o.getLong("createdAt")
         )
     }

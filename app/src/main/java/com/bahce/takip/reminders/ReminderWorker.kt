@@ -11,7 +11,9 @@ import java.time.LocalDate
 
 /**
  * Günde bir kez çalışır. Tarihi yarın olan işler için "1 gün önce", tarihi bugün olan işler
- * için "tarih günü" bildirimi gönderir. Aynı bildirim ikinci kez gönderilmez.
+ * için "tarih günü" bildirimi gönderir. Tarihi geçmiş (en çok [OVERDUE_MAX_DAYS] gün) ve hâlâ
+ * yapılmamış işler için bir kez "gecikti" bildirimi gönderilir; böylece telefon kapalı olduğu ya da
+ * iş o gün çalışamadığı için kaçırılan hatırlatıcılar kaybolmaz. Aynı bildirim ikinci kez gönderilmez.
  */
 class ReminderWorker(
     context: Context,
@@ -36,13 +38,16 @@ class ReminderWorker(
                 val tree = trees[treeId] ?: return@forEach
                 activeDueRecords(records).forEach inner@{ record ->
                     val due = record.nextDueDate ?: return@inner
-                    val kind = when (daysUntil(due, today)) {
-                        0L -> NotificationHelper.KIND_DUE_DAY
-                        1L -> NotificationHelper.KIND_DAY_BEFORE
+                    val days = daysUntil(due, today)
+                    val kind = when {
+                        days == 0L -> NotificationHelper.KIND_DUE_DAY
+                        days == 1L -> NotificationHelper.KIND_DAY_BEFORE
+                        // Çok eski gecikmeler için bildirim yağmuru olmasın diye süre sınırlıdır.
+                        days < 0L && -days <= OVERDUE_MAX_DAYS -> NotificationHelper.KIND_OVERDUE
                         else -> return@inner
                     }
                     if (repo.markNotified(record.id, kind)) {
-                        NotificationHelper.show(applicationContext, tree, record, kind)
+                        NotificationHelper.show(applicationContext, tree, record, kind, overdueDays = -days)
                     }
                 }
             }
@@ -50,5 +55,10 @@ class ReminderWorker(
         } catch (e: Exception) {
             Result.retry()
         }
+    }
+
+    private companion object {
+        /** Bu kadar günden daha eski gecikmeler için "gecikti" bildirimi gönderilmez. */
+        const val OVERDUE_MAX_DAYS = 7L
     }
 }
