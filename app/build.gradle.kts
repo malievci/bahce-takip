@@ -14,8 +14,8 @@ android {
         minSdk = 26
         targetSdk = 35
         // Sürüm bilgisi: her yayında versionCode artar, versionName sürüm numarasıdır.
-        versionCode = 12
-        versionName = "0.11.0"
+        versionCode = 16
+        versionName = "0.15.0"
     }
 
     // Sabit debug imzası: her CI derlemesi aynı anahtarla imzalanır,

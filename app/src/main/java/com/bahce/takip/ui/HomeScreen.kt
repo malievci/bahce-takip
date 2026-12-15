@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -36,6 +37,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -44,6 +46,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,6 +64,7 @@ import com.bahce.takip.R
 import com.bahce.takip.data.Category
 import com.bahce.takip.data.Tree
 import java.io.File
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -69,9 +73,13 @@ fun HomeScreen(
     onAdd: () -> Unit,
     onOpen: (Long) -> Unit,
     onEdit: (Long) -> Unit,
-    onSettings: () -> Unit
+    onSettings: () -> Unit,
+    onGarden: () -> Unit,
+    onTracker: () -> Unit
 ) {
     val trees by vm.trees.collectAsState()
+    var query by rememberSaveable { mutableStateOf("") }
+    val filtered = remember(trees, query) { trees.filter { matchesQuery(it.name, query) } }
     var menuFor by remember { mutableStateOf<Tree?>(null) }
     var toDelete by remember { mutableStateOf<Tree?>(null) }
 
@@ -90,12 +98,50 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            item(key = "search", span = { GridItemSpan(maxLineSpan) }) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = { Text("Bitki adına göre ara") },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Ara") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                )
+            }
+
+            if (query.isNotBlank() && filtered.isEmpty()) {
+                item(key = "noresult", span = { GridItemSpan(maxLineSpan) }) {
+                    Text(
+                        "\"${query.trim()}\" ile eşleşen bitki yok.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+                }
+            }
+
+            item(key = "tracker", span = { GridItemSpan(maxLineSpan) }) {
+                ActionButton(
+                    text = "Takip listesi",
+                    onClick = onTracker,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                )
+            }
+
+            item(key = "garden", span = { GridItemSpan(maxLineSpan) }) {
+                ActionButton(
+                    text = "Bahçe Oyunu",
+                    onClick = onGarden,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                )
+            }
+
             for (category in Category.all) {
-                val list = trees.filter { it.category == category }
+                val list = filtered.filter { it.category == category }
+                if (query.isNotBlank() && list.isEmpty()) continue
                 item(key = "h_$category", span = { GridItemSpan(maxLineSpan) }) {
                     CategoryHeader(Category.label(category), list.size)
                 }
-                if (list.isEmpty()) {
+                if (list.isEmpty() && query.isBlank()) {
                     item(key = "e_$category", span = { GridItemSpan(maxLineSpan) }) {
                         Text(
                             "Henüz eklenmedi. + ile ekleyebilirsiniz.",
@@ -296,4 +342,10 @@ private fun LogoMark(modifier: Modifier = Modifier) {
             modifier = Modifier.fillMaxSize()
         )
     }
+}
+
+/** Bitki adına göre arama. Türkçe büyük/küçük harf farkı gözetilmez. */
+private fun matchesQuery(name: String, query: String): Boolean {
+    val q = query.trim().lowercase(Locale.forLanguageTag("tr-TR"))
+    return q.isEmpty() || name.lowercase(Locale.forLanguageTag("tr-TR")).contains(q)
 }

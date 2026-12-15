@@ -1,5 +1,59 @@
 # Değişiklik Notları
 
+## 0.15.0 (versionCode 16)
+
+Yeni:
+- **Takip ekranı:** Ana sayfadaki "Takip listesi" düğmesiyle açılır
+  - **Yapılacaklar:** Tüm bitkilerin bekleyen işleri, en yakın tarih önce. Gecikmiş işler kırmızı görünür. "Yapıldı" ile iş tamamlanır, karta dokununca bitkinin bakım sekmesi açılır
+  - **Genel notlar:** Bitkiden bağımsız notlar, planlar ve fotoğraflar. Tür (Not veya Plan), tarih, metin ve isteğe bağlı fotoğraf eklenir. Nota uzun basınca silinir
+- Genel notlar ve fotoğrafları yedeğe dahildir
+
+Veri:
+- Veritabanı sürüm 9: `general_notes` tablosu (migration 8 -> 9). Mevcut veriler korunur
+- Eski yedekler de geri yüklenebilir (genel notlar boş gelir)
+
+Bilinen eksikler:
+- Genel nota kamerayla fotoğraf çekme henüz yok (galeriden seçilir)
+- Metinler hâlâ kodda yazılı (strings.xml'e taşınacak)
+
+## 0.14.0 (versionCode 15)
+
+Yeni:
+- **Arama:** Ana sayfanın üstündeki arama kutusuna yazılan metne göre bitkiler anında filtrelenir. Büyük/küçük harf ve Türkçe karakter farkı gözetilmez
+- Arama sırasında eşleşmeyen kategoriler gizlenir. Hiçbir bitki eşleşmezse "eşleşen bitki yok" mesajı çıkar
+
+Bilinen eksikler:
+- Arama yalnızca bitki adına bakar (tür ve Latince ad aranmaz)
+- Metinler hâlâ kodda yazılı (strings.xml'e taşınacak)
+
+## 0.13.0 (versionCode 14)
+
+Yeni:
+- **Bitki sayfası yenilendi:** Bitki detayının üstünde büyük kapak fotoğrafı, solunda Yaş, Tür ve Konum kartları, başlıkta Latince ad ve dikim tarihi
+- **Sulama takvimi:** Bitki sayfasında bu haftanın 7 günü. Sulama günü koyu yeşil işaretlenir, gecikmiş sulama bugün olarak gösterilir
+- **Sulandı:** Tek dokunuşla bugünün tarihiyle sulama kaydı eklenir. Sonraki sulama, önceki sulama aralığına göre kurulur (yoksa 7 gün)
+
+Bilinen eksikler:
+- Nem, boy ve çap gibi ölçümler henüz yok (ölçüm kaydı eklenince bu kartlara bağlanabilir)
+- Metinler hâlâ kodda yazılı (strings.xml'e taşınacak)
+
+## 0.12.0 (versionCode 13)
+
+Yeni:
+- **Bahçe Oyunu:** Ana sayfadaki "Bahçe Oyunu" düğmesiyle açılan 6 x 4 ızgara
+- Boş hücreye dokunarak gerçek bir bitki ya da oyuna özel harici bitki yerleştirilir
+- Dolu hücreye dokunarak bitki taşınır veya kaldırılır
+- Gerçek bitkiler bakımı gecikince solgun, uzun süre gecikince kuruyor görünür. Bakım kaydı girilince canlanır
+- Harici bitkiler solmaz ve bakım gerektirmez
+- Bağlantı tek yönlüdür: oyundaki yerleşim gerçek bitkilere yazılmaz
+
+Veri:
+- Veritabanı sürüm 8: `garden_cells` tablosu (migration 7 -> 8). Yedeğe dahil
+
+Bilinen eksikler:
+- Mevsim, tohum açma ve bahçe genişletme sonraki sürümlerde
+- Metinler hâlâ kodda yazılı (strings.xml'e taşınacak)
+
 ## 0.11.0 (versionCode 12)
 
 Yeni:
