@@ -14,6 +14,9 @@ import com.bahce.takip.data.GeneralKind
 import com.bahce.takip.data.GeneralNote
 import com.bahce.takip.data.MaintenanceRecord
 import com.bahce.takip.data.MaintenanceType
+import com.bahce.takip.data.Season
+import com.bahce.takip.data.TimeOfDay
+import com.bahce.takip.data.Weather
 import com.bahce.takip.data.Tree
 import com.bahce.takip.ui.theme.BahceTheme
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -159,7 +162,35 @@ class ScreenshotTest {
 
     @Test
     @Config(qualifiers = "+night")
-    fun bahceOyunu_koyuTema() = capture("17_bahce_oyunu_gece") { garden(sampleCells, sampleStatus) }
+    fun bahceOyunu_koyuTema() = capture("17_bahce_oyunu_gece") {
+        garden(sampleCells, sampleStatus, moment = GardenMoment(Season.YAZ, TimeOfDay.GECE, Weather.ACIK))
+    }
+
+    @Test
+    fun bahceOyunu_ilkbaharSabah() = capture("18_bahce_ilkbahar_sabah") {
+        garden(sampleCells, sampleStatus, moment = GardenMoment(Season.ILKBAHAR, TimeOfDay.SABAH, Weather.ACIK))
+    }
+
+    @Test
+    fun bahceOyunu_sonbaharAksam() = capture("19_bahce_sonbahar_aksam") {
+        garden(sampleCells, sampleStatus, moment = GardenMoment(Season.SONBAHAR, TimeOfDay.AKSAM, Weather.ACIK))
+    }
+
+    @Test
+    fun bahceOyunu_kisKarli() = capture("20_bahce_kis_karli") {
+        garden(sampleCells, sampleStatus, moment = GardenMoment(Season.KIS, TimeOfDay.OGLE, Weather.KAR))
+    }
+
+    @Test
+    fun bahceOyunu_yagmurlu() = capture("21_bahce_yagmurlu") {
+        garden(sampleCells, sampleStatus, moment = GardenMoment(Season.ILKBAHAR, TimeOfDay.OGLE, Weather.YAGMUR))
+    }
+
+    @Test
+    fun bahceOyunu_canlanma() = capture("22_bahce_canlanma") {
+        // Bahçe zeytini (id 1) ve Domates (id 6) bakımı yapılıp yeni canlandı: parıltı
+        garden(sampleCells, sampleStatus, revived = setOf(1L, 6L))
+    }
 
     // ---- yardımcılar ----
 
@@ -181,11 +212,14 @@ class ScreenshotTest {
         cells: List<GardenCell>,
         status: Map<Long, Long>,
         selectedId: Long? = null,
-        movingId: Long? = null
+        movingId: Long? = null,
+        moment: GardenMoment = GardenMoment(Season.YAZ, TimeOfDay.OGLE, Weather.ACIK),
+        revived: Set<Long> = emptySet()
     ) {
         GardenContent(
             cells = cells, trees = sampleTrees, status = status,
             selectedId = selectedId, movingId = movingId,
+            moment = moment, revived = revived,
             onBack = {}, onCancelMove = {}, onCellClick = { _, _, _ -> }, onCloseInfo = {},
             onOpenTree = {}, onMove = {}, onRemove = {},
             animate = false

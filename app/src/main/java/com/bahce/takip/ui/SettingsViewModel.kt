@@ -49,6 +49,13 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    val gardenAnimations: StateFlow<Boolean> = repo.gardenAnimations
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun setGardenAnimations(enabled: Boolean) {
+        viewModelScope.launch { repo.setGardenAnimations(enabled) }
+    }
+
     fun checkNow() {
         ReminderScheduler.runNow(app)
     }

@@ -23,6 +23,14 @@ Izgara, yerleştirme, taşıma, kaldırma, gerçek ve harici bitki, solma ve can
 - Koyu temada gece: ay, yıldızlar, ateş böcekleri.
 - Dokunulan bitkinin bilgi kartı: ad, tür, durum, Bitki sayfası, Taşı, Kaldır.
 
+## Yaşayan bahçe (v0.18.0, plan aşama 2)
+- Sahne o anki tarihe ve saate göre çizilir (`GardenMoment`): mevsim (`seasonOf`, kuzey yarımküre), günün saati (`timeOfDayOf`: 06-10 sabah, 11-16 öğle, 17-19 akşam, 20-05 gece) ve hava (`weatherOf`).
+- Hava gerçek değildir: tarihten hesaplanır, aynı gün hep aynıdır. Her 10 günün 2'si yağışlı, kışın 3'ü; kışın yağış kar, diğer mevsimlerde yağmurdur. İnternet ya da konum izni gerekmez.
+- Mevsim etkisi: ağaçlar ilkbaharda çiçekli, yaz ve sonbaharda meyveli; sonbaharda yaprak döken ağaçlar turuncu; kışın çıplak ve karlı. Her dem yeşil sayılanlar: zeytin, çam, limon, portakal, mandalina, defne, servi. Bostan ilkbaharda meyvesiz, kışın yere yatık ve karlı. Çiçek kışın tomurcuk.
+- Gece görünümü saate bağlıdır, koyu temadan bağımsızdır. Ekran açıkken dakikada bir yeniden hesaplanır.
+- Süsler: yağmur, kar, sonbaharda düşen yapraklar, ilkbahar/yaz gündüzü kelebekler, açık yaz/ilkbahar/sonbahar gecesi ateş böcekleri.
+- Canlanma: ViewModel bahçedeki gerçek bitkilerin son görülen sağlık durumunu bellekte tutar; solgun/kuruyan iken sağlıklıya dönenler (`revivedTrees`) parselde iki kez parıltıyla gösterilir. Uygulama yeniden açılınca bellek sıfırlanır, ilk görüntülemede canlanma gösterilmez.
+- Ayarlar > "Bahçe Oyunu animasyonları" (DataStore, varsayılan açık, yedeğe yazılmaz): kapalıyken hiçbir şey hareket etmez, canlanma tek bir sabit parıltı karesi olarak görünür.
+
 ## Sonraki sürümler
-- Aşama 2: mevsimler, günün saati, hava efektleri, bakım sonrası canlanma animasyonu, animasyonları kapatma ayarı.
 - Aşama 3: puan, süs eşyaları, rozetler, bahçe genişletme (yeni tablolar).
