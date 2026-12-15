@@ -145,7 +145,8 @@ private fun seasonLeaf(look: PlantLook, season: Season): Color = when (season) {
 /** Mevsime göre meyve/çiçek: ağaçlar ilkbaharda çiçek açar, bostan ilkbaharda henüz meyvesizdir. */
 private fun seasonAccent(look: PlantLook, season: Season): Color? = when (look.shape) {
     PlantShape.TREE -> when (season) {
-        Season.ILKBAHAR -> BLOSSOM
+        // Zeytin ve narenciye beyaz, diğer meyve ağaçları pembe çiçek açar
+        Season.ILKBAHAR -> if (look.evergreen) Color.White else BLOSSOM
         Season.YAZ, Season.SONBAHAR -> look.accent
         Season.KIS -> if (look.evergreen) look.accent else null
     }
