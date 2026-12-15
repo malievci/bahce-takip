@@ -286,7 +286,7 @@ internal fun DrawScope.drawSky(night: Boolean) {
         drawCircle(colors[0], h * 0.18f, Offset(moon.x + h * 0.09f, moon.y - h * 0.05f))
     } else {
         val sun = Offset(w * 0.86f, h * 0.36f)
-        drawCircle(Color(0xFFFFE082).copy(alpha = 0.45f), h * 0.3f, sun)
+        drawCircle(Color.White.copy(alpha = 0.35f), h * 0.28f, sun)
         drawCircle(Color(0xFFFFD54F), h * 0.2f, sun)
         drawCloud(Offset(w * 0.18f, h * 0.42f), h * 0.13f)
         drawCloud(Offset(w * 0.5f, h * 0.26f), h * 0.1f)
@@ -307,8 +307,8 @@ internal fun DrawScope.drawFireflies(glow: Float) {
         val a = if (i % 2 == 0) glow else 1f - glow
         val p = Offset(size.width * x, size.height * y)
         val r = size.minDimension * 0.012f
-        drawCircle(Color(0xFFFFF59D).copy(alpha = 0.25f * a + 0.05f), r * 3.5f, p)
-        drawCircle(Color(0xFFFFF59D).copy(alpha = 0.6f * a + 0.3f), r, p)
+        drawCircle(Color(0xFFFFF59D).copy(alpha = 0.12f * a + 0.03f), r * 2.4f, p)
+        drawCircle(Color(0xFFFFF59D).copy(alpha = 0.6f * a + 0.4f), r * 0.9f, p)
     }
 }
 
