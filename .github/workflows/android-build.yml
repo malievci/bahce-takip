@@ -1,6 +1,6 @@
 # Bahçe Takip: APK derleme workflow'u
 # Her push ve pull request'te unit testleri ve lint'i çalıştırır, debug APK derler.
-# APK ile test/lint raporları Actions > Artifacts altına konur.
+# APK, test/lint raporları ve ekran görüntüleri (Roborazzi) Actions > Artifacts altına konur.
 name: Android APK
 
 on:
@@ -65,6 +65,15 @@ jobs:
             app/build/reports/tests/
             app/build/reports/lint-results-debug.html
             app/build/test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Ekran görüntülerini yükle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ekran-goruntuleri-v${{ steps.version.outputs.version }}
+          path: app/build/outputs/roborazzi/
           if-no-files-found: ignore
           retention-days: 14
 

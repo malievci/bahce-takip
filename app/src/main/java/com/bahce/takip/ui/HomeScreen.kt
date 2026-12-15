@@ -77,7 +77,7 @@ import com.bahce.takip.data.Tree
 import java.io.File
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     vm: TreeViewModel,
@@ -91,13 +91,84 @@ fun HomeScreen(
     val trees by vm.trees.collectAsState()
     val tasks by vm.tasks.collectAsState()
     val garden by vm.garden.collectAsState()
-    var query by rememberSaveable { mutableStateOf("") }
+    var menuFor by remember { mutableStateOf<Tree?>(null) }
+    var toDelete by remember { mutableStateOf<Tree?>(null) }
+
+    HomeContent(
+        trees = trees,
+        tasks = tasks,
+        gardenCount = garden.size,
+        onAdd = onAdd,
+        onOpen = onOpen,
+        onLongPress = { menuFor = it },
+        onSettings = onSettings,
+        onGarden = onGarden,
+        onTracker = onTracker
+    )
+
+    menuFor?.let { tree ->
+        AlertDialog(
+            onDismissRequest = { menuFor = null },
+            title = { Text(tree.name) },
+            text = {
+                Column {
+                    TextButton(onClick = {
+                        menuFor = null
+                        onEdit(tree.id)
+                    }) { Text("Düzenle") }
+                    TextButton(onClick = {
+                        menuFor = null
+                        toDelete = tree
+                    }) { Text("Sil") }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { menuFor = null }) { Text("Vazgeç") }
+            }
+        )
+    }
+
+    toDelete?.let { tree ->
+        AlertDialog(
+            onDismissRequest = { toDelete = null },
+            title = { Text("Bitki silinsin mi?") },
+            text = { Text("\"${tree.name}\" ve bu bitkiye ait tüm fotoğraflar, notlar ve bakım kayıtları silinecek.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    vm.deleteTree(tree)
+                    toDelete = null
+                }) { Text("Sil") }
+            },
+            dismissButton = {
+                TextButton(onClick = { toDelete = null }) { Text("Vazgeç") }
+            }
+        )
+    }
+}
+
+/**
+ * Ana sayfanın görünümü. Veriyi parametre olarak alır, ViewModel'e bağlı değildir;
+ * böylece ekran görüntüsü testlerinde örnek veriyle çizilebilir.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun HomeContent(
+    trees: List<Tree>,
+    tasks: List<TaskItem>,
+    gardenCount: Int,
+    onAdd: () -> Unit,
+    onOpen: (Long) -> Unit,
+    onLongPress: (Tree) -> Unit,
+    onSettings: () -> Unit,
+    onGarden: () -> Unit,
+    onTracker: () -> Unit,
+    initialQuery: String = ""
+) {
+    var query by rememberSaveable { mutableStateOf(initialQuery) }
     val searching = query.isNotBlank()
     // Az bitki varken arama kutusu yer kaplamasın; arama sürerken her durumda görünür.
     val showSearch = trees.size >= SEARCH_MIN_TREES || searching
     val filtered = remember(trees, query) { trees.filter { matchesQuery(it.name, query) } }
-    var menuFor by remember { mutableStateOf<Tree?>(null) }
-    var toDelete by remember { mutableStateOf<Tree?>(null) }
 
     Scaffold(
         topBar = { HomeHeader(onSettings = onSettings) },
@@ -132,7 +203,7 @@ fun HomeScreen(
                         ShortcutCard(
                             icon = Icons.Default.Star,
                             title = "Bahçe Oyunu",
-                            subtitle = if (garden.isEmpty()) "Bahçeni yerleştir" else "${garden.size} bitki yerleşik",
+                            subtitle = if (gardenCount == 0) "Bahçeni yerleştir" else "$gardenCount bitki yerleşik",
                             onClick = onGarden,
                             modifier = Modifier.weight(1f)
                         )
@@ -175,50 +246,11 @@ fun HomeScreen(
                     TreeCard(
                         tree = tree,
                         onClick = { onOpen(tree.id) },
-                        onLongClick = { menuFor = tree }
+                        onLongClick = { onLongPress(tree) }
                     )
                 }
             }
         }
-    }
-
-    menuFor?.let { tree ->
-        AlertDialog(
-            onDismissRequest = { menuFor = null },
-            title = { Text(tree.name) },
-            text = {
-                Column {
-                    TextButton(onClick = {
-                        menuFor = null
-                        onEdit(tree.id)
-                    }) { Text("Düzenle") }
-                    TextButton(onClick = {
-                        menuFor = null
-                        toDelete = tree
-                    }) { Text("Sil") }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { menuFor = null }) { Text("Vazgeç") }
-            }
-        )
-    }
-
-    toDelete?.let { tree ->
-        AlertDialog(
-            onDismissRequest = { toDelete = null },
-            title = { Text("Bitki silinsin mi?") },
-            text = { Text("\"${tree.name}\" ve bu bitkiye ait tüm fotoğraflar, notlar ve bakım kayıtları silinecek.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    vm.deleteTree(tree)
-                    toDelete = null
-                }) { Text("Sil") }
-            },
-            dismissButton = {
-                TextButton(onClick = { toDelete = null }) { Text("Vazgeç") }
-            }
-        )
     }
 }
 

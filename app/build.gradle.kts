@@ -46,6 +46,12 @@ android {
     testOptions {
         // Robolectric testleri (yedek okuma, veritabanı migration) Android kaynaklarına erişir.
         unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            // Ekran görüntüsü testleri (Roborazzi) her çalışmada PNG yazar: app/build/outputs/roborazzi/
+            it.systemProperty("roborazzi.test.record", "true")
+            // Gölge ve yükseklik efektleri de çizilsin
+            it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+        }
     }
 
     lint {
@@ -87,4 +93,10 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
     testImplementation("androidx.test:core-ktx:1.6.1")
+    // Ekran görüntüsü testleri: Compose ekranları emülatörsüz, Robolectric ile PNG olarak çizilir
+    testImplementation(platform("androidx.compose:compose-bom:2024.10.01"))
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.43.0")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.43.0")
 }
