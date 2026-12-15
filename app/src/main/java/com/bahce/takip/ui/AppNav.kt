@@ -99,7 +99,11 @@ fun AppNav(
             )
         }
         composable("garden") {
-            GardenScreen(vm = vm, onBack = { nav.popBackStack() })
+            GardenScreen(
+                vm = vm,
+                onBack = { nav.popBackStack() },
+                onOpenTree = { id -> nav.navigate("tree/$id") }
+            )
         }
         composable("add") {
             TreeFormScreen(vm = vm, treeId = null, onBack = { nav.popBackStack() })

@@ -1,5 +1,23 @@
 # Değişiklik Notları
 
+## 0.17.0 (versionCode 18)
+
+Yeni:
+- **Bahçe Oyunu yenilendi:** Kutular yerine gökyüzü altında, çimen zemin üzerinde 6 x 4 toprak parseli. Bitkiler kodla çizilir (resim dosyası yok)
+  - Ağaç, çiçek ve bostan bitkileri farklı çizilir. Bilinen türlerin rengi kendine göre: zeytin gümüş yeşili ve siyah zeytinli, elma kırmızı meyveli, limon sarı, lavanta mor, domates kırmızı. Harici bitkinin biçimi adından tahmin edilir
+  - Bitkinin durumu çizimde görünür: sağlıklı bitki dik ve hafifçe sallanır, solgun bitki eğilir, sararır ve yaprak döker, kuruyan bitki kahverengidir ve yapraksız kalır
+  - Telefon koyu temadaysa bahçe gece görünümüne geçer: ay, yıldızlar ve yanıp sönen ateş böcekleri
+- **Bitki bilgisi:** Bitkiye dokununca altta bir kart açılır: tam ad, tür, durum ("Solgun: bakım 3 gün gecikti", "Sağlıklı · sıradaki iş 5 gün sonra") ve "Bitki sayfası", "Taşı", "Kaldır". Kesilen isimler sorunu da çözüldü (parselde kısa ad, kartta tam ad)
+- Üstte bahçe özeti ("9 bitki · 2 solgun · 1 kuruyor") ve durum renklerinin açıklaması
+- Taşıma sırasında boş parseller vurgulanır
+
+Veri:
+- Veritabanı değişmedi (sürüm 9)
+
+Geliştirme:
+- Solma kuralları `GardenLogic.kt`'ye taşındı (1 gün gecikme solgun, 8 gün kuruyor; değişmedi) ve test edildi
+- Ekran görüntüleri: Bahçe Oyunu gündüz, gece, seçili bitki, harici bitki, taşıma ve boş bahçe
+
 ## 0.16.0 (versionCode 17)
 
 Bu sürüm, ana daldaki tema ve düzeltme çalışmasını (GitHub'da 0.12.0 olarak derlenen) 0.15.0 özellikleriyle birleştirir.
