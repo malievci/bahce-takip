@@ -31,7 +31,7 @@ fun SplashScreen() {
                 indication = null
             ) {}
     ) {
-        IconArtBackground(fade = 0f)
+        IconArtBackground(fade = 0f, fadeColor = Color.White)
         Text(
             text = "Bahçe Takip",
             style = MaterialTheme.typography.headlineMedium,

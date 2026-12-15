@@ -4,34 +4,24 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.bahce.takip.reminders.NotificationHelper
 import com.bahce.takip.ui.AppNav
 import com.bahce.takip.ui.IconArtBackground
 import com.bahce.takip.ui.SplashScreen
+import com.bahce.takip.ui.theme.BahceTheme
 import kotlinx.coroutines.delay
-
-/**
- * Zemin ve yüzey rengi şeffaf: ekranlar boyanmaz, arkadaki soluk ikon (IconArtBackground)
- * her ekranda görünür. Kartlar, diyaloglar ve menüler kendi (opak) renklerini korur.
- */
-private val AppColorScheme = lightColorScheme(
-    background = Color.Transparent,
-    surface = Color.Transparent
-)
 
 class MainActivity : ComponentActivity() {
 
@@ -42,6 +32,9 @@ class MainActivity : ComponentActivity() {
         // Sistem açılış penceresi (ikon, düz renk). super.onCreate'ten önce çağrılmalı.
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        // Uygulama durum ve gezinme çubuklarının arkasına da çizilir (Android 15'te zaten zorunlu).
+        // Çubuk simgelerinin rengi açık/koyu temaya göre otomatik ayarlanır.
+        enableEdgeToEdge()
 
         if (savedInstanceState == null) {
             openTreeId.value = treeIdFrom(intent)
@@ -51,7 +44,7 @@ class MainActivity : ComponentActivity() {
         val showSplashInitially = savedInstanceState == null
 
         setContent {
-            MaterialTheme(colorScheme = AppColorScheme) {
+            BahceTheme {
                 var showSplash by rememberSaveable { mutableStateOf(showSplashInitially) }
 
                 LaunchedEffect(Unit) {

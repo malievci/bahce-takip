@@ -1,6 +1,12 @@
 # Değişiklik Notları
 
-## 0.11.1 (versionCode 13)
+## 0.12.0 (versionCode 13)
+
+Yeni:
+- **Uygulama teması:** Renkler artık ikonun turkuaz-yeşil tonlarından geliyor. Önceden düğmeler, sekmeler, anahtarlar ve kategori başlıkları varsayılan mor renkteydi
+- **Koyu tema:** Telefon koyu temadaysa uygulama da koyu açılır. Arka plandaki ikon görseli koyu tona doğru soluklaşır, kartlar ve formlar koyu renklere geçer, açılışta beyaz parlama olmaz
+- Üst çubuk ve ayar satırları hafif opak bir zemin üzerinde durur, arka plan görseli üzerinde daha kolay okunur
+- Uygulama tüm Android sürümlerinde durum ve gezinme çubuklarının arkasına kadar uzanır (Android 15'teki görünümle aynı)
 
 Düzeltmeler:
 - **Yedekte kategori kayboluyordu:** Bitkilerin kategorisi (Ağaçlar, Çiçekler, Bostan) artık yedeğe yazılır ve geri yüklenir. 0.11.0 ile alınan yedeklerde kategori bilgisi yoktur, bu yedeklerden geri yüklenen bitkiler "Ağaçlar" altında gelir
