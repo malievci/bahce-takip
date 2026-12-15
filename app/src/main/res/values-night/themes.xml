@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Koyu temada pencere zemini koyu olur: açılışta ve ekran geçişlerinde beyaz parlama görünmez -->
+    <style name="Theme.BahceTakip" parent="android:Theme.Material.NoActionBar" />
+</resources>

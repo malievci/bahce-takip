@@ -14,8 +14,8 @@ android {
         minSdk = 26
         targetSdk = 35
         // Sürüm bilgisi: her yayında versionCode artar, versionName sürüm numarasıdır.
-        versionCode = 16
-        versionName = "0.15.0"
+        versionCode = 17
+        versionName = "0.16.0"
     }
 
     // Sabit debug imzası: her CI derlemesi aynı anahtarla imzalanır,
@@ -41,6 +41,20 @@ android {
 
     kotlinOptions {
         jvmTarget = "17"
+    }
+
+    testOptions {
+        // Robolectric testleri (yedek okuma, veritabanı migration) Android kaynaklarına erişir.
+        unitTests.isIncludeAndroidResources = true
+    }
+
+    lint {
+        // İlk aşama: lint raporu üretilir (CI artifact'ı), ama derlemeyi durdurmaz.
+        // Rapordaki hatalar temizlenince abortOnError = true yapılacak.
+        abortOnError = false
+        htmlReport = true
+        textReport = true
+        textOutput = file("stdout")
     }
 }
 
@@ -69,4 +83,8 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.1.1")
     implementation("androidx.work:work-runtime-ktx:2.9.1")
     implementation("androidx.core:core-splashscreen:1.0.1")
+
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("androidx.test:core-ktx:1.6.1")
 }

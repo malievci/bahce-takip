@@ -88,7 +88,7 @@ fun AddPhotoDialog(
         // Dialog ayrı bir pencere olduğu için arkadaki soluk ikon görünmez, opak zemin verilir.
         Surface(
             modifier = Modifier.fillMaxSize(),
-            color = Color(0xFFF7FAF8)
+            color = MaterialTheme.colorScheme.surfaceContainerLow
         ) {
             Scaffold(
                 containerColor = Color.Transparent,
@@ -107,7 +107,7 @@ fun AddPhotoDialog(
                                 },
                                 enabled = dateIso != null,
                                 colors = IconButtonDefaults.iconButtonColors(
-                                    contentColor = Color(0xFF2E7D32)
+                                    contentColor = MaterialTheme.colorScheme.primary
                                 )
                             ) {
                                 Icon(Icons.Default.Check, contentDescription = "Ekle")

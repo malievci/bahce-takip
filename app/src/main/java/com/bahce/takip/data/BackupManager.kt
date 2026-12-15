@@ -97,6 +97,7 @@ class BackupManager(
                     "cover" to entryFor(t.coverPhotoPath),
                     "speciesId" to t.speciesId,
                     "location" to t.location,
+                    "category" to t.category,
                     "createdAt" to t.createdAt
                 )
             )
@@ -282,7 +283,7 @@ class BackupManager(
             }
 
             val parsed = try {
-                parse(JSONObject(dText), extracted, photosDir)
+                parseBackupData(JSONObject(dText), extracted, photosDir)
             } catch (e: JSONException) {
                 throw BackupException("Yedek verisi bozuk")
             }
@@ -334,7 +335,7 @@ class BackupManager(
     }
 }
 
-private class Parsed(
+internal class Parsed(
     val settings: ReminderSettings,
     val species: List<Species>,
     val tasks: List<SpeciesTask>,
@@ -347,7 +348,11 @@ private class Parsed(
     val skippedPhotos: Int
 )
 
-private fun parse(data: JSONObject, extracted: Set<String>, photosDir: File): Parsed {
+/**
+ * data.json içeriğini satırlara çevirir. [extracted] zip'ten çıkarılan fotoğraf dosya adlarıdır;
+ * dosyası olmayan fotoğraflar atlanır ve sayılır. Yollar [photosDir] altına göre kurulur.
+ */
+internal fun parseBackupData(data: JSONObject, extracted: Set<String>, photosDir: File): Parsed {
     fun pathOf(name: String) = File(photosDir, name).absolutePath
 
     val st = data.getJSONObject("settings")
@@ -392,6 +397,8 @@ private fun parse(data: JSONObject, extracted: Set<String>, photosDir: File): Pa
             coverPhotoPath = coverName?.takeIf { it in extracted }?.let { pathOf(it) },
             speciesId = o.lng("speciesId"),
             location = o.str("location"),
+            // 0.11.0 öncesi yedeklerde kategori yoktur, varsayılan Ağaç kabul edilir
+            category = o.str("category")?.takeIf { it in Category.all } ?: Category.AGAC,
             createdAt = o.getLong("createdAt")
         )
     }

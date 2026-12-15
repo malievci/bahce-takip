@@ -94,7 +94,7 @@ fun GardenScreen(vm: TreeViewModel, onBack: () -> Unit) {
                                 .weight(1f)
                                 .aspectRatio(1f)
                                 .clip(RoundedCornerShape(10.dp))
-                                .border(1.dp, Color(0xFF7FB3A9), RoundedCornerShape(10.dp))
+                                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(10.dp))
                                 .clickable {
                                     val moving = movingCell
                                     when {
@@ -163,11 +163,11 @@ private fun CellContent(cell: GardenCell?, tree: Tree?, overdue: Long?) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(if (cell == null) Color(0x33FFFFFF) else Color.White.copy(alpha = 0.85f)),
+            .background(if (cell == null) Color(0x33FFFFFF) else MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.85f)),
         contentAlignment = Alignment.Center
     ) {
         if (cell == null) {
-            Text("+", style = MaterialTheme.typography.headlineSmall, color = Color(0xFF2E7D32))
+            Text("+", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
         } else {
             val wilting = (overdue ?: 0L) >= 1L
             val dying = (overdue ?: 0L) >= 8L

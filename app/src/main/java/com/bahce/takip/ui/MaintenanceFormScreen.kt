@@ -100,6 +100,8 @@ private fun MaintenanceForm(
     val scope = rememberCoroutineScope()
     val settingsRepo = remember { (context.applicationContext as BahceApp).settings }
     var showPermissionInfo by remember { mutableStateOf(false) }
+    // Kayıt sürerken düğme kilitlenir, iki kez basılınca kayıt iki kez eklenmez.
+    var saving by remember { mutableStateOf(false) }
 
     fun save() {
         vm.saveMaintenance(
@@ -114,6 +116,7 @@ private fun MaintenanceForm(
                 note = note.trim().ifBlank { null },
                 createdAt = existing?.createdAt ?: System.currentTimeMillis()
             ),
+            onFailure = { saving = false },
             onDone = onBack
         )
     }
@@ -237,6 +240,7 @@ private fun MaintenanceForm(
 
             Button(
                 onClick = {
+                    saving = true
                     scope.launch {
                         val enabled = settingsRepo.get().enabled
                         val asked = settingsRepo.permissionAsked()
@@ -247,6 +251,7 @@ private fun MaintenanceForm(
                         }
                     }
                 },
+                enabled = !saving,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Kaydet")

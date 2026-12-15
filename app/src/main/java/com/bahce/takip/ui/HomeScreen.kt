@@ -30,7 +30,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -61,6 +60,8 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.bahce.takip.BuildConfig
 import com.bahce.takip.R
+import com.bahce.takip.ui.theme.BrandGradient
+import com.bahce.takip.ui.theme.backdropCardColors
 import com.bahce.takip.data.Category
 import com.bahce.takip.data.Tree
 import java.io.File
@@ -229,7 +230,7 @@ private fun TreeCard(
         modifier = Modifier
             .fillMaxWidth()
             .combinedClickable(onClick = onClick, onLongClick = onLongClick),
-        colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = 0.9f))
+        colors = backdropCardColors()
     ) {
         Column {
             Box(
@@ -329,9 +330,7 @@ private fun LogoMark(modifier: Modifier = Modifier) {
         modifier = modifier
             .clip(CircleShape)
             .background(
-                Brush.verticalGradient(
-                    listOf(Color(0xFF1976D2), Color(0xFF26A69A), Color(0xFF43A047))
-                )
+                Brush.verticalGradient(BrandGradient)
             )
             .border(1.5.dp, Color.White.copy(alpha = 0.85f), CircleShape)
     ) {

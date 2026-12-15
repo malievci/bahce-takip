@@ -20,7 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import com.bahce.takip.ui.theme.backdropCardColors
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -134,7 +134,7 @@ private fun TaskList(
             val days = item.record.nextDueDate?.let { daysUntil(it) } ?: 0L
             Card(
                 modifier = Modifier.fillMaxWidth().clickable { onOpen(item.treeId) },
-                colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = 0.9f))
+                colors = backdropCardColors()
             ) {
                 Column(
                     modifier = Modifier.padding(12.dp),
@@ -178,7 +178,7 @@ private fun GeneralList(notes: List<GeneralNote>, onLong: (GeneralNote) -> Unit)
                 modifier = Modifier
                     .fillMaxWidth()
                     .combinedClickable(onClick = { }, onLongClick = { onLong(note) }),
-                colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = 0.9f))
+                colors = backdropCardColors()
             ) {
                 Column(
                     modifier = Modifier.padding(12.dp),

@@ -34,7 +34,6 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -67,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
+import com.bahce.takip.ui.theme.backdropCardColors
 import com.bahce.takip.data.MaintenanceRecord
 import com.bahce.takip.data.MaintenanceType
 import com.bahce.takip.data.Tree
@@ -340,7 +340,7 @@ private fun MaintenanceRow(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = 0.9f))
+        colors = backdropCardColors()
     ) {
         Column(
             modifier = Modifier.padding(12.dp),
@@ -438,7 +438,7 @@ private fun StatCard(label: String, value: String) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(Color(0xFFEEF3F1))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .padding(vertical = 10.dp, horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -472,13 +472,13 @@ private fun WateringCard(records: List<MaintenanceRecord>, onWater: () -> Unit) 
         .filter { it.type == MaintenanceType.SULAMA.name }
         .maxWithOrNull(compareBy<MaintenanceRecord>({ it.date }, { it.id }))
     val due = last?.nextDueDate?.let { LocalDate.parse(it.take(10)) }
-    val dark = Color(0xFF0F4C44)
+    val dark = MaterialTheme.colorScheme.primary
     val days = (0L..6L).map { today.plusDays(it) }
 
     Surface(
         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
         shape = RoundedCornerShape(24.dp),
-        color = Color.White,
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
         shadowElevation = 2.dp
     ) {
         Column(
@@ -506,19 +506,19 @@ private fun WateringCard(records: List<MaintenanceRecord>, onWater: () -> Unit) 
                         modifier = Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(14.dp))
-                            .background(if (isDue) dark else Color(0xFFF2F4F3))
+                            .background(if (isDue) dark else MaterialTheme.colorScheme.surfaceContainerHigh)
                             .padding(vertical = 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
                             "${d.dayOfMonth}",
                             style = MaterialTheme.typography.titleSmall,
-                            color = if (isDue) Color.White else Color.Black
+                            color = if (isDue) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                         )
                         Text(
                             d.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.forLanguageTag("tr-TR")),
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (isDue) Color.White else Color.Black
+                            color = if (isDue) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }

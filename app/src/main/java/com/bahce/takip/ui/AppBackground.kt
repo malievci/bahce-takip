@@ -11,22 +11,27 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import com.bahce.takip.R
+import com.bahce.takip.ui.theme.BrandGradient
+import com.bahce.takip.ui.theme.backdropFadeColor
 
 /**
  * Uygulama ikonunun tam ekran görseli: mavi-yeşil gökyüzü, tepeler ve kürekli adam.
  *
- * [fade] 0 ise görsel tam renkli (açılış ekranı), 1'e yaklaştıkça beyaza doğru soluklaşır.
- * Uygulama ekranlarının arkasında soluk hali kullanılır.
+ * [fade] 0 ise görsel tam renkli (açılış ekranı), 1'e yaklaştıkça [fadeColor] rengine doğru
+ * soluklaşır (açık temada beyaz, koyu temada koyu ton). Uygulama ekranlarının arkasında soluk
+ * hali kullanılır.
  */
 @Composable
-fun IconArtBackground(fade: Float, modifier: Modifier = Modifier) {
+fun IconArtBackground(
+    fade: Float,
+    modifier: Modifier = Modifier,
+    fadeColor: Color = backdropFadeColor()
+) {
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(
-                Brush.verticalGradient(
-                    listOf(Color(0xFF1976D2), Color(0xFF26A69A), Color(0xFF43A047))
-                )
+                Brush.verticalGradient(BrandGradient)
             )
     ) {
         Image(
@@ -39,7 +44,7 @@ fun IconArtBackground(fade: Float, modifier: Modifier = Modifier) {
             Box(
                 Modifier
                     .fillMaxSize()
-                    .background(Color.White.copy(alpha = fade.coerceIn(0f, 1f)))
+                    .background(fadeColor.copy(alpha = fade.coerceIn(0f, 1f)))
             )
         }
     }
