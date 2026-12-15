@@ -53,7 +53,9 @@ fun AppNav(
                 onAdd = { nav.navigate("add") },
                 onOpen = { id -> nav.navigate("tree/$id") },
                 onEdit = { id -> nav.navigate("edit/$id") },
-                onSettings = { nav.navigate("settings") }
+                onSettings = { nav.navigate("settings") },
+                onGarden = { nav.navigate("garden") },
+                onTracker = { nav.navigate("tracker") }
             )
         }
         composable("settings") {
@@ -88,6 +90,16 @@ fun AppNav(
                 treeId = entry.arguments?.getLong("treeId") ?: 0L,
                 onBack = { nav.popBackStack() }
             )
+        }
+        composable("tracker") {
+            TrackerScreen(
+                vm = vm,
+                onBack = { nav.popBackStack() },
+                onOpenTree = { id -> nav.navigate("tree/$id?tab=1") }
+            )
+        }
+        composable("garden") {
+            GardenScreen(vm = vm, onBack = { nav.popBackStack() })
         }
         composable("add") {
             TreeFormScreen(vm = vm, treeId = null, onBack = { nav.popBackStack() })

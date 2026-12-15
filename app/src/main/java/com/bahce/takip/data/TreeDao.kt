@@ -156,4 +156,44 @@ interface TreeDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAllNotes(items: List<PlantNote>)
+
+    // ---- Bahçe oyunu ----
+
+    @Query("SELECT * FROM garden_cells")
+    fun observeGarden(): Flow<List<GardenCell>>
+
+    @Query("SELECT * FROM maintenance_records")
+    fun observeAllMaintenance(): Flow<List<MaintenanceRecord>>
+
+    @Insert
+    suspend fun insertCell(cell: GardenCell): Long
+
+    @Update
+    suspend fun updateCell(cell: GardenCell)
+
+    @Query("DELETE FROM garden_cells WHERE id = :id")
+    suspend fun deleteCell(id: Long)
+
+    @Query("SELECT * FROM garden_cells")
+    suspend fun getAllCells(): List<GardenCell>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAllCells(items: List<GardenCell>)
+
+    // ---- Genel notlar ----
+
+    @Query("SELECT * FROM general_notes ORDER BY date DESC, id DESC")
+    fun observeGeneral(): Flow<List<GeneralNote>>
+
+    @Insert
+    suspend fun insertGeneral(note: GeneralNote): Long
+
+    @Delete
+    suspend fun deleteGeneral(note: GeneralNote)
+
+    @Query("SELECT * FROM general_notes")
+    suspend fun getAllGeneral(): List<GeneralNote>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAllGeneral(items: List<GeneralNote>)
 }

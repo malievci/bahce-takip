@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -67,7 +68,16 @@ import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import com.bahce.takip.ui.theme.backdropCardColors
 import com.bahce.takip.data.MaintenanceRecord
+import com.bahce.takip.data.MaintenanceType
 import com.bahce.takip.data.Tree
+import java.time.LocalDate
+import java.time.format.TextStyle
+import java.time.temporal.ChronoUnit
+import java.util.Locale
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.ui.text.font.FontWeight
 import com.bahce.takip.data.TreePhoto
 import com.bahce.takip.data.activeDueRecords
 import com.bahce.takip.data.daysUntil
@@ -193,6 +203,10 @@ fun DetailScreen(
                         modifier = Modifier.padding(vertical = 4.dp)
                     )
                 }
+            }
+
+            item(key = "watering", span = { GridItemSpan(maxLineSpan) }) {
+                WateringCard(records = records, onWater = { vm.waterNow(treeId) })
             }
 
             item(key = "tabs", span = { GridItemSpan(maxLineSpan) }) {
@@ -366,43 +380,157 @@ private fun MaintenanceRow(
 @Composable
 private fun TreeHeader(tree: Tree, latinName: String?) {
     Column(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-        tree.coverPhotoPath?.let { path ->
-            AsyncImage(
-                model = File(path),
-                contentDescription = tree.name,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(240.dp)
-                    .clip(RoundedCornerShape(16.dp))
-            )
-        }
-        Spacer(Modifier.height(8.dp))
-        Text(tree.name, style = MaterialTheme.typography.headlineSmall)
-        if (tree.type.isNotBlank()) {
-            Text(tree.type, style = MaterialTheme.typography.bodyMedium)
-        }
+        Text(tree.name, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         if (!latinName.isNullOrBlank()) {
-            Text(
-                latinName,
-                style = MaterialTheme.typography.bodyMedium,
-                fontStyle = FontStyle.Italic
-            )
+            Text(latinName, style = MaterialTheme.typography.bodyMedium, fontStyle = FontStyle.Italic)
         }
-        tree.location?.takeIf { it.isNotBlank() }?.let { loc ->
-            Text("Konum: $loc", style = MaterialTheme.typography.bodyMedium)
-        }
-        if (!tree.plantingDate.isNullOrBlank()) {
-            Text(
-                "Dikim: ${formatDate(tree.plantingDate)}",
-                style = MaterialTheme.typography.bodySmall
-            )
+        Text(
+            text = tree.plantingDate?.let { "Dikim: ${formatDate(it)}" } ?: "Dikim tarihi girilmedi",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(12.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier.width(110.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                StatCard(label = "Yaş", value = ageText(tree.plantingDate))
+                StatCard(label = "Tür", value = tree.type.ifBlank { "-" })
+                StatCard(label = "Konum", value = tree.location?.takeIf { it.isNotBlank() } ?: "-")
+            }
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .aspectRatio(0.8f)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Color.White),
+                contentAlignment = Alignment.Center
+            ) {
+                val cover = tree.coverPhotoPath
+                if (cover != null) {
+                    AsyncImage(
+                        model = File(cover),
+                        contentDescription = tree.name,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Text("Kapak fotoğrafı yok", style = MaterialTheme.typography.bodySmall)
+                }
+            }
         }
         Text(
             "Kapak yapmak için bir fotoğrafa uzun basın.",
             style = MaterialTheme.typography.labelSmall,
             modifier = Modifier.padding(top = 4.dp)
         )
+    }
+}
+
+@Composable
+private fun StatCard(label: String, value: String) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .padding(vertical = 10.dp, horizontal = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(label, style = MaterialTheme.typography.labelSmall)
+    }
+}
+
+private fun ageText(plantingDate: String?): String {
+    if (plantingDate.isNullOrBlank()) return "-"
+    val days = ChronoUnit.DAYS.between(LocalDate.parse(plantingDate.take(10)), LocalDate.now())
+    return when {
+        days < 0 -> "-"
+        days < 30 -> "$days gün"
+        days < 365 -> "${days / 30} ay"
+        else -> "${days / 365} yıl"
+    }
+}
+
+/** Sulama takvimi: bu haftanın günleri, sulama günü koyu yeşil. "Sulandı" tek dokunuşla kayıt ekler. */
+@Composable
+private fun WateringCard(records: List<MaintenanceRecord>, onWater: () -> Unit) {
+    val today = LocalDate.now()
+    val last = records
+        .filter { it.type == MaintenanceType.SULAMA.name }
+        .maxWithOrNull(compareBy<MaintenanceRecord>({ it.date }, { it.id }))
+    val due = last?.nextDueDate?.let { LocalDate.parse(it.take(10)) }
+    val dark = MaterialTheme.colorScheme.primary
+    val days = (0L..6L).map { today.plusDays(it) }
+
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        shadowElevation = 2.dp
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text("Sulama takvimi", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(
+                text = when {
+                    last == null -> "Henüz sulama kaydı yok. Sulandığında takvim oluşur."
+                    due == null -> "Sonraki sulama tarihi yok."
+                    due.isBefore(today) -> "Sulama gecikti: ${formatDate(due.toString())}"
+                    due == today -> "Bugün sulanmalı"
+                    else -> "Sonraki sulama: ${formatDate(due.toString())}"
+                },
+                style = MaterialTheme.typography.bodySmall
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                days.forEach { d ->
+                    val isDue = due != null && (d == due || (due.isBefore(today) && d == today))
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(if (isDue) dark else MaterialTheme.colorScheme.surfaceContainerHigh)
+                            .padding(vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            "${d.dayOfMonth}",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = if (isDue) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            d.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.forLanguageTag("tr-TR")),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (isDue) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+            }
+            Button(
+                onClick = onWater,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = dark)
+            ) {
+                Text("Sulandı")
+            }
+        }
     }
 }
 

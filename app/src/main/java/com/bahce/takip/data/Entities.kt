@@ -174,3 +174,53 @@ data class PlantNote(
     val text: String,
     val createdAt: Long = System.currentTimeMillis()
 )
+
+/** Bahçe ızgarası boyutu. */
+object Garden {
+    const val COLS = 6
+    const val ROWS = 4
+}
+
+/**
+ * Bahçe ızgarasındaki dolu hücre. treeId doluysa gerçek bitki (durumu bakım kayıtlarından gelir),
+ * değilse oyuna özel harici bitkidir (extraName). Oyundan gerçek bitkiye hiçbir veri yazılmaz.
+ */
+@Entity(
+    tableName = "garden_cells",
+    foreignKeys = [
+        ForeignKey(
+            entity = Tree::class,
+            parentColumns = ["id"],
+            childColumns = ["treeId"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ],
+    indices = [Index(value = ["gridX", "gridY"], unique = true), Index("treeId")]
+)
+data class GardenCell(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val gridX: Int,
+    val gridY: Int,
+    val treeId: Long? = null,
+    val extraName: String? = null,
+    val extraSpecies: String? = null
+)
+
+/** Genel not türleri: "Not" serbest not, "Plan" ileriye dönük plan. */
+object GeneralKind {
+    const val NOT = "NOT"
+    const val PLAN = "PLAN"
+
+    fun label(kind: String): String = if (kind == PLAN) "Plan" else "Not"
+}
+
+/** Bitkiye bağlı olmayan genel not, plan veya fotoğraf. */
+@Entity(tableName = "general_notes")
+data class GeneralNote(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val kind: String = GeneralKind.NOT,
+    val date: String,
+    val text: String,
+    val photoPath: String? = null,
+    val createdAt: Long = System.currentTimeMillis()
+)

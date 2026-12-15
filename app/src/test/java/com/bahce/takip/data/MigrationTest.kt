@@ -15,7 +15,7 @@ import org.robolectric.annotation.Config
 
 /**
  * İlk sürümün (v0.1, veritabanı 1) şemasıyla gerçek bir veritabanı kurar, uygulamanın kendi
- * AppDatabase.create() yoluyla açar. Room tüm migration'ları (1 -> 7) çalıştırır ve sonuçtaki
+ * AppDatabase.create() yoluyla açar. Room tüm migration'ları (1 -> 9) çalıştırır ve sonuçtaki
  * şemayı entity tanımlarıyla karşılaştırır: bir migration eksik ya da hatalıysa açılış hata verir.
  * Ardından eski verinin korunup doğru dönüştürüldüğü kontrol edilir.
  */
@@ -75,7 +75,7 @@ class MigrationTest {
         try {
             // Açılış: migration'lar çalışır, şema entity tanımlarıyla karşılaştırılır.
             val version = room.openHelper.writableDatabase.version
-            assertEquals(7, version)
+            assertEquals(9, version)
 
             val dao = room.treeDao()
 
@@ -99,6 +99,8 @@ class MigrationTest {
 
             assertTrue(dao.listAllMaintenance().isEmpty())
             assertTrue(dao.getAllNotes().isEmpty())
+            assertTrue(dao.getAllCells().isEmpty())
+            assertTrue(dao.getAllGeneral().isEmpty())
             assertNull(dao.getMaintenance(1))
         } finally {
             room.close()
@@ -109,7 +111,7 @@ class MigrationTest {
     fun `boş kurulum doğrudan en son şemayla açılır`() = runBlocking<Unit> {
         val room = AppDatabase.create(context)
         try {
-            assertEquals(7, room.openHelper.writableDatabase.version)
+            assertEquals(9, room.openHelper.writableDatabase.version)
             assertTrue(room.treeDao().getAllTrees().isEmpty())
         } finally {
             room.close()

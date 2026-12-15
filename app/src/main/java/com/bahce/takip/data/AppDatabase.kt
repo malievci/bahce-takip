@@ -15,9 +15,11 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ReminderLog::class,
         Species::class,
         SpeciesTask::class,
-        PlantNote::class
+        PlantNote::class,
+        GardenCell::class,
+        GeneralNote::class
     ],
-    version = 7,
+    version = 9,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -147,9 +149,46 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** v0.12.0: bahçe oyunu ızgarası. Mevcut veriler korunur. */
+        private val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `garden_cells` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`gridX` INTEGER NOT NULL, " +
+                        "`gridY` INTEGER NOT NULL, " +
+                        "`treeId` INTEGER, " +
+                        "`extraName` TEXT, " +
+                        "`extraSpecies` TEXT, " +
+                        "FOREIGN KEY(`treeId`) REFERENCES `trees`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE CASCADE )"
+                )
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_garden_cells_gridX_gridY` " +
+                        "ON `garden_cells` (`gridX`, `gridY`)"
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_garden_cells_treeId` ON `garden_cells` (`treeId`)")
+            }
+        }
+
+        /** v0.15.0: genel notlar ve planlar tablosu. Mevcut veriler korunur. */
+        private val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `general_notes` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`kind` TEXT NOT NULL, " +
+                        "`date` TEXT NOT NULL, " +
+                        "`text` TEXT NOT NULL, " +
+                        "`photoPath` TEXT, " +
+                        "`createdAt` INTEGER NOT NULL)"
+                )
+            }
+        }
+
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "bahce.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
                 .build()
     }
 }

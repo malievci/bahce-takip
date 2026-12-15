@@ -1,11 +1,17 @@
 # Değişiklik Notları
 
-## 0.12.0 (versionCode 13)
+## 0.16.0 (versionCode 17)
+
+Bu sürüm, ana daldaki tema ve düzeltme çalışmasını (GitHub'da 0.12.0 olarak derlenen) 0.15.0 özellikleriyle birleştirir.
 
 Yeni:
 - **Uygulama teması:** Renkler artık ikonun turkuaz-yeşil tonlarından geliyor. Önceden düğmeler, sekmeler, anahtarlar ve kategori başlıkları varsayılan mor renkteydi
 - **Koyu tema:** Telefon koyu temadaysa uygulama da koyu açılır. Arka plandaki ikon görseli koyu tona doğru soluklaşır, kartlar ve formlar koyu renklere geçer, açılışta beyaz parlama olmaz
 - Üst çubuk ve ayar satırları hafif opak bir zemin üzerinde durur, arka plan görseli üzerinde daha kolay okunur
+- Takip ekranı, Bahçe Oyunu ve sulama takvimi de tema renklerini kullanır, koyu temada okunur kalır
+- **Ana sayfa yenilendi:** "Takip listesi" ve "Bahçe Oyunu" düğmeleri yerine yan yana iki kısayol kartı. Takip kartı durumu da gösterir ("2 iş gecikti" kırmızı, "Bugün 1 iş", "Bu hafta 3 iş" ya da "Bekleyen iş yok"). Bahçe Oyunu kartı yerleşik bitki sayısını gösterir
+- **Arama kutusu:** Yuvarlak, dolgulu kutu; temizle (x) düğmesi var, klavyedeki Ara tuşu klavyeyi kapatır. 6'dan az bitki varken gizlenir. Arama sırasında kısayol kartları gizlenir, sonuçlar en üste gelir
+- **Yazı logosu:** "Bahçe Takip" yazısı serif "Bahçe" ve aralıklı "TAKİP" olarak yeniden tasarlandı. Açılış ekranında büyük hali ve "Bitkilerinizin bakım defteri" alt başlığı, ana sayfanın üst çubuğunda küçük hali var. Sürüm numarası üst çubuktan kaldırıldı (Ayarlar'da ve açılış ekranında görünür)
 - Uygulama tüm Android sürümlerinde durum ve gezinme çubuklarının arkasına kadar uzanır (Android 15'teki görünümle aynı)
 
 Düzeltmeler:
@@ -15,12 +21,67 @@ Düzeltmeler:
 - **Hata mesajları:** Kaydetme, silme ya da fotoğraf ekleme başarısız olursa artık kısa bir uyarı gösterilir (önceden sessizce yok sayılıyordu)
 
 Veri:
-- Veritabanı değişmedi (sürüm 7). Yedek biçimi aynı (formatVersion 1), data.json'daki bitkilere "category" eklendi
+- Veritabanı değişmedi (sürüm 9). Yedek biçimi aynı (formatVersion 1), data.json'daki bitkilere "category" eklendi
 
 Geliştirme:
-- İlk unit testler: bakım mantığı (bekleyen işler, "Yapıldı" hesabı), aralık hesabı ve tür kataloğu araması, hatırlatıcı türü seçimi, yedek okuma (kategori dahil) ve veritabanı migration'ı (ilk sürümden 7'ye, veri korunarak)
+- İlk unit testler: bakım mantığı (bekleyen işler, "Yapıldı" hesabı), aralık hesabı ve tür kataloğu araması, hatırlatıcı türü seçimi, yedek okuma (kategori, bahçe ızgarası ve genel notlar dahil) ve veritabanı migration'ı (ilk sürümden 9'a, veri korunarak)
 - CI her derlemede unit testleri ve lint'i çalıştırır. Testler başarısızsa APK derlenmez. Test ve lint raporları Actions > Artifacts altında
+- Ekran görüntüsü testleri (Roborazzi): açılış, ana sayfa, Takip ve Bahçe Oyunu ekranları örnek veriyle, açık ve koyu temada emülatörsüz çizilir. PNG'ler Actions > Artifacts > "ekran-goruntuleri" altında
 - Lint şimdilik derlemeyi durdurmaz, yalnızca rapor üretir (ilk rapor temizlendikten sonra zorunlu yapılacak)
+
+## 0.15.0 (versionCode 16)
+
+Yeni:
+- **Takip ekranı:** Ana sayfadaki "Takip listesi" düğmesiyle açılır
+  - **Yapılacaklar:** Tüm bitkilerin bekleyen işleri, en yakın tarih önce. Gecikmiş işler kırmızı görünür. "Yapıldı" ile iş tamamlanır, karta dokununca bitkinin bakım sekmesi açılır
+  - **Genel notlar:** Bitkiden bağımsız notlar, planlar ve fotoğraflar. Tür (Not veya Plan), tarih, metin ve isteğe bağlı fotoğraf eklenir. Nota uzun basınca silinir
+- Genel notlar ve fotoğrafları yedeğe dahildir
+
+Veri:
+- Veritabanı sürüm 9: `general_notes` tablosu (migration 8 -> 9). Mevcut veriler korunur
+- Eski yedekler de geri yüklenebilir (genel notlar boş gelir)
+
+Bilinen eksikler:
+- Genel nota kamerayla fotoğraf çekme henüz yok (galeriden seçilir)
+- Metinler hâlâ kodda yazılı (strings.xml'e taşınacak)
+
+## 0.14.0 (versionCode 15)
+
+Yeni:
+- **Arama:** Ana sayfanın üstündeki arama kutusuna yazılan metne göre bitkiler anında filtrelenir. Büyük/küçük harf ve Türkçe karakter farkı gözetilmez
+- Arama sırasında eşleşmeyen kategoriler gizlenir. Hiçbir bitki eşleşmezse "eşleşen bitki yok" mesajı çıkar
+
+Bilinen eksikler:
+- Arama yalnızca bitki adına bakar (tür ve Latince ad aranmaz)
+- Metinler hâlâ kodda yazılı (strings.xml'e taşınacak)
+
+## 0.13.0 (versionCode 14)
+
+Yeni:
+- **Bitki sayfası yenilendi:** Bitki detayının üstünde büyük kapak fotoğrafı, solunda Yaş, Tür ve Konum kartları, başlıkta Latince ad ve dikim tarihi
+- **Sulama takvimi:** Bitki sayfasında bu haftanın 7 günü. Sulama günü koyu yeşil işaretlenir, gecikmiş sulama bugün olarak gösterilir
+- **Sulandı:** Tek dokunuşla bugünün tarihiyle sulama kaydı eklenir. Sonraki sulama, önceki sulama aralığına göre kurulur (yoksa 7 gün)
+
+Bilinen eksikler:
+- Nem, boy ve çap gibi ölçümler henüz yok (ölçüm kaydı eklenince bu kartlara bağlanabilir)
+- Metinler hâlâ kodda yazılı (strings.xml'e taşınacak)
+
+## 0.12.0 (versionCode 13)
+
+Yeni:
+- **Bahçe Oyunu:** Ana sayfadaki "Bahçe Oyunu" düğmesiyle açılan 6 x 4 ızgara
+- Boş hücreye dokunarak gerçek bir bitki ya da oyuna özel harici bitki yerleştirilir
+- Dolu hücreye dokunarak bitki taşınır veya kaldırılır
+- Gerçek bitkiler bakımı gecikince solgun, uzun süre gecikince kuruyor görünür. Bakım kaydı girilince canlanır
+- Harici bitkiler solmaz ve bakım gerektirmez
+- Bağlantı tek yönlüdür: oyundaki yerleşim gerçek bitkilere yazılmaz
+
+Veri:
+- Veritabanı sürüm 8: `garden_cells` tablosu (migration 7 -> 8). Yedeğe dahil
+
+Bilinen eksikler:
+- Mevsim, tohum açma ve bahçe genişletme sonraki sürümlerde
+- Metinler hâlâ kodda yazılı (strings.xml'e taşınacak)
 
 ## 0.11.0 (versionCode 12)
 

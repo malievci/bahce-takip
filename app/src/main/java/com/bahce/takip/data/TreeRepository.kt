@@ -4,6 +4,7 @@ import android.net.Uri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 
 class TreeRepository(
     private val dao: TreeDao,
@@ -278,4 +279,77 @@ class TreeRepository(
 
     suspend fun deleteNote(note: PlantNote) =
         withContext(Dispatchers.IO) { dao.deleteNote(note) }
+
+    // ---- Bahçe oyunu ----
+
+    fun garden() = dao.observeGarden()
+
+    fun allMaintenanceFlow() = dao.observeAllMaintenance()
+
+    suspend fun placeCell(gridX: Int, gridY: Int, treeId: Long?, extraName: String?, extraSpecies: String?): Long =
+        withContext(Dispatchers.IO) {
+            dao.insertCell(
+                GardenCell(
+                    gridX = gridX,
+                    gridY = gridY,
+                    treeId = treeId,
+                    extraName = extraName,
+                    extraSpecies = extraSpecies
+                )
+            )
+        }
+
+    suspend fun moveCell(cell: GardenCell, gridX: Int, gridY: Int) =
+        withContext(Dispatchers.IO) { dao.updateCell(cell.copy(gridX = gridX, gridY = gridY)) }
+
+    suspend fun removeCell(cell: GardenCell) =
+        withContext(Dispatchers.IO) { dao.deleteCell(cell.id) }
+
+    // ---- Sulama ----
+
+    /**
+     * "Sulandı": bugünün tarihiyle sulama kaydı ekler. Sonraki sulama, bir önceki sulama
+     * aralığı kadar sonraya kurulur (yoksa 7 gün).
+     */
+    suspend fun waterNow(treeId: Long): Long = withContext(Dispatchers.IO) {
+        val records = dao.listMaintenance(treeId)
+        val last = records
+            .filter { it.type == MaintenanceType.SULAMA.name }
+            .maxWithOrNull(compareBy<MaintenanceRecord>({ it.date }, { it.id }))
+        val due = last?.nextDueDate
+        val intervalDays = if (last == null || due == null) {
+            7L
+        } else {
+            ChronoUnit.DAYS.between(LocalDate.parse(last.date.take(10)), LocalDate.parse(due.take(10)))
+                .takeIf { it > 0 } ?: 7L
+        }
+        val today = LocalDate.now()
+        dao.upsertMaintenance(
+            MaintenanceRecord(
+                treeId = treeId,
+                type = MaintenanceType.SULAMA.name,
+                date = today.toString(),
+                nextDueDate = today.plusDays(intervalDays).toString(),
+                note = "Hızlı sulama"
+            )
+        )
+    }
+
+    // ---- Takip ve genel notlar ----
+
+    fun generalNotes() = dao.observeGeneral()
+
+    suspend fun addGeneral(kind: String, date: String, text: String, photoUri: Uri?): Long =
+        withContext(Dispatchers.IO) {
+            val path = photoUri?.let { files.copyFromUri(it) }
+            dao.insertGeneral(GeneralNote(kind = kind, date = date, text = text, photoPath = path))
+        }
+
+    suspend fun deleteGeneral(note: GeneralNote) =
+        withContext(Dispatchers.IO) {
+            dao.deleteGeneral(note)
+            files.delete(listOfNotNull(note.photoPath))
+        }
+
+    suspend fun markDone(recordId: Long): Boolean = markMaintenanceDone(recordId)
 }

@@ -52,6 +52,8 @@ class BackupManager(
         val photos = dao.getAllPhotos()
         val records = dao.listAllMaintenance()
         val notes = dao.getAllNotes()
+        val cells = dao.getAllCells()
+        val generals = dao.getAllGeneral()
         val s = settings.get()
 
         // Her dosya zip'e bir kez yazılır: mutlak yol -> zip içindeki ad
@@ -159,6 +161,34 @@ class BackupManager(
             )
         }
 
+        val gardenArr = JSONArray()
+        for (c in cells) {
+            gardenArr.put(
+                obj(
+                    "id" to c.id,
+                    "gridX" to c.gridX,
+                    "gridY" to c.gridY,
+                    "treeId" to c.treeId,
+                    "extraName" to c.extraName,
+                    "extraSpecies" to c.extraSpecies
+                )
+            )
+        }
+
+        val generalArr = JSONArray()
+        for (g in generals) {
+            generalArr.put(
+                obj(
+                    "id" to g.id,
+                    "kind" to g.kind,
+                    "date" to g.date,
+                    "text" to g.text,
+                    "photo" to entryFor(g.photoPath),
+                    "createdAt" to g.createdAt
+                )
+            )
+        }
+
         val data = obj(
             "settings" to obj("enabled" to s.enabled, "hour" to s.hour, "minute" to s.minute),
             "species" to speciesArr,
@@ -166,7 +196,9 @@ class BackupManager(
             "trees" to treeArr,
             "photos" to photoArr,
             "maintenance" to recordArr,
-            "notes" to noteArr
+            "notes" to noteArr,
+            "garden" to gardenArr,
+            "general" to generalArr
         )
         val manifest = obj(
             "app" to APP_ID,
@@ -266,6 +298,8 @@ class BackupManager(
                 dao.insertAllPhotos(parsed.photos)
                 dao.insertAllMaintenance(parsed.records)
                 dao.insertAllNotes(parsed.notes)
+                dao.insertAllCells(parsed.garden)
+                dao.insertAllGeneral(parsed.general)
             }
 
             // 4) Veritabanı başarılıysa fotoğraflar asıl klasöre taşınır
@@ -309,6 +343,8 @@ internal class Parsed(
     val photos: List<TreePhoto>,
     val records: List<MaintenanceRecord>,
     val notes: List<PlantNote>,
+    val garden: List<GardenCell>,
+    val general: List<GeneralNote>,
     val skippedPhotos: Int
 )
 
@@ -413,7 +449,32 @@ internal fun parseBackupData(data: JSONObject, extracted: Set<String>, photosDir
         )
     }
 
-    return Parsed(settings, species, tasks, trees, photos, records, notes, skipped)
+    val garden = mutableListOf<GardenCell>()
+    data.optJSONArray("garden")?.each { o ->
+        garden += GardenCell(
+            id = o.getLong("id"),
+            gridX = o.getInt("gridX"),
+            gridY = o.getInt("gridY"),
+            treeId = o.lng("treeId"),
+            extraName = o.str("extraName"),
+            extraSpecies = o.str("extraSpecies")
+        )
+    }
+
+    val general = mutableListOf<GeneralNote>()
+    data.optJSONArray("general")?.each { o ->
+        val photoName = o.str("photo")?.let { File(it).name }
+        general += GeneralNote(
+            id = o.getLong("id"),
+            kind = o.getString("kind"),
+            date = o.getString("date"),
+            text = o.getString("text"),
+            photoPath = photoName?.takeIf { it in extracted }?.let { pathOf(it) },
+            createdAt = o.getLong("createdAt")
+        )
+    }
+
+    return Parsed(settings, species, tasks, trees, photos, records, notes, garden, general, skipped)
 }
 
 private fun obj(vararg pairs: Pair<String, Any?>): JSONObject =

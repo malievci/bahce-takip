@@ -12,6 +12,10 @@ import com.bahce.takip.data.Species
 import com.bahce.takip.data.SpeciesTask
 import com.bahce.takip.data.SpeciesWithCount
 import com.bahce.takip.data.Category
+import com.bahce.takip.data.GeneralNote
+import com.bahce.takip.data.GardenCell
+import com.bahce.takip.data.activeDueRecords
+import com.bahce.takip.data.daysUntil
 import com.bahce.takip.data.PlantNote
 import com.bahce.takip.data.Tree
 import com.bahce.takip.data.TreePhoto
@@ -21,7 +25,9 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -187,4 +193,63 @@ class TreeViewModel(application: Application) : AndroidViewModel(application) {
     private companion object {
         const val TAG = "TreeViewModel"
     }
+
+    fun waterNow(treeId: Long) = runTask<Unit>("Sulama kaydedilemedi") { repo.waterNow(treeId) }
+
+    // ---- Bahçe oyunu ----
+
+    val garden: StateFlow<List<GardenCell>> = repo.garden()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Bitki id -> en yakın bekleyen işe kalan gün (negatif = gecikmiş). Yalnızca bekleyen işi olanlar. */
+    val gardenStatus: StateFlow<Map<Long, Long>> = repo.allMaintenanceFlow()
+        .map { records ->
+            records.groupBy { it.treeId }.mapNotNull { (treeId, rs) ->
+                activeDueRecords(rs)
+                    .mapNotNull { r -> r.nextDueDate?.let { daysUntil(it) } }
+                    .minOrNull()
+                    ?.let { treeId to it }
+            }.toMap()
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    fun placeTree(x: Int, y: Int, treeId: Long) =
+        runTask<Unit>("Bitki yerleştirilemedi") { repo.placeCell(x, y, treeId, null, null) }
+
+    fun placeExtra(x: Int, y: Int, name: String, species: String?) =
+        runTask<Unit>("Bitki yerleştirilemedi") { repo.placeCell(x, y, null, name, species) }
+
+    fun moveCell(cell: GardenCell, x: Int, y: Int) =
+        runTask<Unit>("Bitki taşınamadı") { repo.moveCell(cell, x, y) }
+
+    fun removeCell(cell: GardenCell) =
+        runTask<Unit>("Bitki kaldırılamadı") { repo.removeCell(cell) }
+
+    // ---- Takip ve genel notlar ----
+
+    /** Tüm bitkilerin bekleyen işleri, en yakın tarih önce. */
+    val tasks: StateFlow<List<TaskItem>> = combine(repo.allMaintenanceFlow(), repo.trees()) { records, trees ->
+        val names = trees.associate { it.id to it.name }
+        records.groupBy { it.treeId }
+            .flatMap { (treeId, rs) ->
+                activeDueRecords(rs)
+                    .filter { it.nextDueDate != null }
+                    .map { TaskItem(it, names[treeId] ?: "Silinmiş bitki", treeId) }
+            }
+            .sortedBy { it.record.nextDueDate }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun generalNotes() = repo.generalNotes()
+
+    fun addGeneral(kind: String, date: String, text: String, photoUri: Uri?) =
+        runTask<Unit>("Not kaydedilemedi") { repo.addGeneral(kind, date, text, photoUri) }
+
+    fun deleteGeneral(note: GeneralNote) =
+        runTask<Unit>("Not silinemedi") { repo.deleteGeneral(note) }
+
+    fun markDone(recordId: Long) =
+        runTask<Unit>("İş tamamlanamadı") { repo.markDone(recordId) }
 }
+
+/** Takip listesindeki bir iş: bakım kaydı, bitkinin adı ve bitki id'si (sayfaya gitmek için). */
+data class TaskItem(val record: MaintenanceRecord, val treeName: String, val treeId: Long)

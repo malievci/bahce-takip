@@ -131,4 +131,60 @@ class BackupParseTest {
         )
         assertEquals("Çiçek açtı", parsed.notes.single().text)
     }
+
+    @Test
+    fun `bahçe ızgarası ve genel notları olmayan eski yedekte listeler boş gelir`() {
+        val parsed = parseBackupData(data("[${tree(1)}]"), emptySet(), photosDir)
+        assertTrue(parsed.garden.isEmpty())
+        assertTrue(parsed.general.isEmpty())
+    }
+
+    @Test
+    fun `bahçe ızgarası okunur, gerçek ve harici bitkiler ayrılır`() {
+        val parsed = parseBackupData(
+            data(
+                "[${tree(1)}]",
+                extra = """, "garden": [
+                    {"id": 1, "gridX": 0, "gridY": 2, "treeId": 1, "extraName": null, "extraSpecies": null},
+                    {"id": 2, "gridX": 5, "gridY": 3, "treeId": null, "extraName": "Gül", "extraSpecies": "Rosa"}
+                ]"""
+            ),
+            emptySet(),
+            photosDir
+        )
+
+        val (real, extra) = parsed.garden
+        assertEquals(0, real.gridX)
+        assertEquals(2, real.gridY)
+        assertEquals(1L, real.treeId)
+        assertNull(real.extraName)
+        assertNull(extra.treeId)
+        assertEquals("Gül", extra.extraName)
+        assertEquals("Rosa", extra.extraSpecies)
+    }
+
+    @Test
+    fun `genel notlar okunur, fotoğrafı olmayan not fotoğrafsız gelir`() {
+        val parsed = parseBackupData(
+            data(
+                "[]",
+                extra = """, "general": [
+                    {"id": 1, "kind": "PLAN", "date": "2026-03-01", "text": "Fide dik",
+                     "photo": "photos/../plan.jpg", "createdAt": 5},
+                    {"id": 2, "kind": "NOT", "date": "2026-03-02", "text": "Yağmur", "photo": "photos/yok.jpg",
+                     "createdAt": 6},
+                    {"id": 3, "kind": "NOT", "date": "2026-03-03", "text": "Fotoğrafsız", "photo": null, "createdAt": 7}
+                ]"""
+            ),
+            setOf("plan.jpg"),
+            photosDir
+        )
+
+        assertEquals(listOf(GeneralKind.PLAN, GeneralKind.NOT, GeneralKind.NOT), parsed.general.map { it.kind })
+        assertEquals("Fide dik", parsed.general[0].text)
+        assertEquals(File(photosDir, "plan.jpg").absolutePath, parsed.general[0].photoPath)
+        assertNull(parsed.general[1].photoPath)
+        assertNull(parsed.general[2].photoPath)
+        assertEquals(7L, parsed.general[2].createdAt)
+    }
 }
