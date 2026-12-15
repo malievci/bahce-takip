@@ -61,7 +61,7 @@ class WeatherLogicTest {
     }
 
     @Test
-    fun `yenileme saatte bir, konum değişince hemen; konum yoksa hiç`() {
+    fun `yenileme saatte bir, konum değişince hemen, konum yoksa hiç`() {
         val loc = WeatherLocation("Urla, İzmir", 38.3, 26.7)
         val w = CurrentWeather(loc.name, Weather.ACIK, 20.0, true, fetchedAt = 1_000_000)
         assertFalse(needsRefresh(w, null, 1_000_000))
