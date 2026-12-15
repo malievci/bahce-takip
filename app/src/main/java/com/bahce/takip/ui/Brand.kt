@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -65,8 +66,13 @@ fun BrandWordmark(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Rule(color)
-                // Son harfin sağındaki harf aralığı, metni sola kaydırmasın diye boşlukla dengelenir.
-                Text(" TAKİP", style = subStyle, color = color.copy(alpha = 0.92f))
+                // Harf aralığı son harften sonra da eklenir; aynı boşluk sola da verilerek metin ortalanır.
+                Text(
+                    "TAKİP",
+                    style = subStyle,
+                    color = color.copy(alpha = 0.92f),
+                    modifier = Modifier.padding(start = 9.dp)
+                )
                 Rule(color)
             }
         } else {

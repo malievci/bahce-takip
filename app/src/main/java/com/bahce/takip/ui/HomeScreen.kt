@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -63,10 +64,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.bahce.takip.R
 import com.bahce.takip.ui.theme.BrandGradient
@@ -227,7 +231,14 @@ internal fun HomeContent(
                 }
             }
 
+            if (trees.isEmpty()) {
+                item(key = "welcome", span = { GridItemSpan(maxLineSpan) }) {
+                    WelcomeCard(onAdd = onAdd)
+                }
+            }
+
             for (category in Category.all) {
+                if (trees.isEmpty()) break
                 val list = filtered.filter { it.category == category }
                 if (searching && list.isEmpty()) continue
                 item(key = "h_$category", span = { GridItemSpan(maxLineSpan) }) {
@@ -236,9 +247,10 @@ internal fun HomeContent(
                 if (list.isEmpty() && !searching) {
                     item(key = "e_$category", span = { GridItemSpan(maxLineSpan) }) {
                         Text(
-                            "Henüz eklenmedi. + ile ekleyebilirsiniz.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.padding(bottom = 8.dp)
+                            "Bu grupta henüz bitki yok.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(bottom = 4.dp)
                         )
                     }
                 }
@@ -289,7 +301,10 @@ private fun TreeCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(1f)
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                    .background(
+                        if (tree.coverPhotoPath != null) MaterialTheme.colorScheme.surfaceVariant
+                        else MaterialTheme.colorScheme.secondaryContainer
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 val cover = tree.coverPhotoPath
@@ -301,7 +316,12 @@ private fun TreeCard(
                         modifier = Modifier.fillMaxSize()
                     )
                 } else {
-                    Text("Fotoğraf yok", style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        text = tree.name.trim().take(1).uppercase(Locale.forLanguageTag("tr-TR")),
+                        style = TextStyle(fontFamily = FontFamily.Serif, fontSize = 56.sp),
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.55f)
+                    )
                 }
             }
             Column(modifier = Modifier.padding(12.dp)) {
@@ -311,22 +331,22 @@ private fun TreeCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                if (tree.type.isNotBlank()) {
-                    Text(
-                        text = tree.type,
-                        style = MaterialTheme.typography.bodySmall,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                tree.location?.takeIf { it.isNotBlank() }?.let { loc ->
-                    Text(
-                        text = loc,
-                        style = MaterialTheme.typography.labelSmall,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                // Tür ve konum boş olsa da satırları yer kaplar: yan yana kartlar aynı yükseklikte kalır.
+                Text(
+                    text = tree.type,
+                    style = MaterialTheme.typography.bodySmall,
+                    minLines = 1,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = tree.location?.trim().orEmpty(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    minLines = 1,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }
@@ -380,6 +400,34 @@ private fun LogoMark(modifier: Modifier = Modifier) {
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
         )
+    }
+}
+
+/** İlk kurulumda, hiç bitki yokken: kısa açıklama ve "Bitki ekle" düğmesi. */
+@Composable
+private fun WelcomeCard(onAdd: () -> Unit) {
+    Card(shape = RoundedCornerShape(20.dp), colors = backdropCardColors()) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                "Bahçeniz henüz boş",
+                style = TextStyle(fontFamily = FontFamily.Serif, fontSize = 22.sp),
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                "Ağaçlarınızı, çiçeklerinizi ve bostanınızı ekleyin. Fotoğraflarını, bakım kayıtlarını " +
+                    "ve notlarını tek yerde tutun; zamanı gelen işler için hatırlatma alın.",
+                style = MaterialTheme.typography.bodyMedium
+            )
+            Button(onClick = onAdd, modifier = Modifier.padding(top = 4.dp)) {
+                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("İlk bitkiyi ekle")
+            }
+        }
     }
 }
 
