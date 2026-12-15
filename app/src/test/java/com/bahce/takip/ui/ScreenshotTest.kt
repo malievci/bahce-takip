@@ -136,37 +136,30 @@ class ScreenshotTest {
     // ---- Bahçe Oyunu ----
 
     @Test
-    fun bahceOyunu() = capture("12_bahce_oyunu") {
-        GardenContent(
-            cells = sampleCells, trees = sampleTrees, status = sampleStatus, moving = false,
-            onBack = {}, onCancelMove = {}, onCellClick = { _, _, _ -> }
-        )
+    fun bahceOyunu() = capture("12_bahce_oyunu") { garden(sampleCells, sampleStatus) }
+
+    @Test
+    fun bahceOyunu_secili() = capture("13_bahce_oyunu_secili") {
+        // Bodur elma: bakımı 3 gün gecikmiş, solgun
+        garden(sampleCells, sampleStatus, selectedId = 2)
     }
 
     @Test
-    fun bahceOyunu_tasima() = capture("13_bahce_oyunu_tasima") {
-        GardenContent(
-            cells = sampleCells, trees = sampleTrees, status = sampleStatus, moving = true,
-            onBack = {}, onCancelMove = {}, onCellClick = { _, _, _ -> }
-        )
+    fun bahceOyunu_seciliHarici() = capture("14_bahce_oyunu_secili_harici") {
+        garden(sampleCells, sampleStatus, selectedId = 5)
     }
 
     @Test
-    fun bahceOyunu_bos() = capture("14_bahce_oyunu_bos") {
-        GardenContent(
-            cells = emptyList(), trees = sampleTrees, status = emptyMap(), moving = false,
-            onBack = {}, onCancelMove = {}, onCellClick = { _, _, _ -> }
-        )
+    fun bahceOyunu_tasima() = capture("15_bahce_oyunu_tasima") {
+        garden(sampleCells, sampleStatus, movingId = 1)
     }
+
+    @Test
+    fun bahceOyunu_bos() = capture("16_bahce_oyunu_bos") { garden(emptyList(), emptyMap()) }
 
     @Test
     @Config(qualifiers = "+night")
-    fun bahceOyunu_koyuTema() = capture("15_bahce_oyunu_koyu") {
-        GardenContent(
-            cells = sampleCells, trees = sampleTrees, status = sampleStatus, moving = false,
-            onBack = {}, onCancelMove = {}, onCellClick = { _, _, _ -> }
-        )
-    }
+    fun bahceOyunu_koyuTema() = capture("17_bahce_oyunu_gece") { garden(sampleCells, sampleStatus) }
 
     // ---- yardımcılar ----
 
@@ -181,6 +174,22 @@ class ScreenshotTest {
             }
         }
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
+    }
+
+    @Composable
+    private fun garden(
+        cells: List<GardenCell>,
+        status: Map<Long, Long>,
+        selectedId: Long? = null,
+        movingId: Long? = null
+    ) {
+        GardenContent(
+            cells = cells, trees = sampleTrees, status = status,
+            selectedId = selectedId, movingId = movingId,
+            onBack = {}, onCancelMove = {}, onCellClick = { _, _, _ -> }, onCloseInfo = {},
+            onOpenTree = {}, onMove = {}, onRemove = {},
+            animate = false
+        )
     }
 
     @Composable
@@ -233,15 +242,22 @@ class ScreenshotTest {
         GeneralNote(id = 2, kind = GeneralKind.NOT, date = LocalDate.now().minusDays(2).toString(), text = "Dün gece kırağı düştü, seradaki fideler iyi.")
     )
 
-    /** Izgara: sağlıklı, solgun (3 gün gecikmiş), kuruyor (10 gün gecikmiş) gerçek bitkiler ve bir harici bitki. */
+    /**
+     * Izgara: sağlıklı, solgun (3 gün gecikmiş) ve kuruyan (10 gün gecikmiş) gerçek bitkiler,
+     * ağaç, çiçek ve bostan çeşitleri ve iki harici bitki.
+     */
     private val sampleCells = listOf(
         GardenCell(id = 1, gridX = 0, gridY = 0, treeId = 1),
         GardenCell(id = 2, gridX = 1, gridY = 0, treeId = 3),
         GardenCell(id = 3, gridX = 3, gridY = 1, treeId = 4),
         GardenCell(id = 4, gridX = 5, gridY = 2, treeId = 6),
-        GardenCell(id = 5, gridX = 2, gridY = 3, treeId = null, extraName = "Ortanca", extraSpecies = "Hydrangea")
+        GardenCell(id = 5, gridX = 2, gridY = 3, treeId = null, extraName = "Ortanca", extraSpecies = "Hydrangea"),
+        GardenCell(id = 6, gridX = 4, gridY = 0, treeId = 2),
+        GardenCell(id = 7, gridX = 2, gridY = 1, treeId = 5),
+        GardenCell(id = 8, gridX = 4, gridY = 2, treeId = 7),
+        GardenCell(id = 9, gridX = 0, gridY = 3, treeId = null, extraName = "Limon", extraSpecies = null)
     )
-    private val sampleStatus = mapOf(1L to 5L, 3L to -3L, 4L to -10L, 6L to 0L)
+    private val sampleStatus = mapOf(1L to 5L, 2L to 12L, 3L to -3L, 4L to -10L, 5L to 2L, 6L to 0L, 7L to -2L)
 
     private fun tree(id: Long, name: String, type: String, category: String, location: String?) =
         Tree(

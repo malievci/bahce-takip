@@ -16,5 +16,13 @@ Amaç: eğlence. Oyun gerçek bahçe takibine bağlı, ama bağlantı tek yönl�
 ## Kapsam (v0.12.0)
 Izgara, yerleştirme, taşıma, kaldırma, gerçek ve harici bitki, solma ve canlanma, yedek desteği.
 
+## Görsel bahçe (v0.17.0, plan aşama 1)
+- Izgara, gökyüzü altında çimen zemin üzerinde toprak parselleri olarak çizilir.
+- Bitkiler Canvas ile çizilir: biçim kategoriden (harici bitkide addan), renk ad ve türdeki kelimelerden.
+- Durum: sağlıklı (sallanır), solgun (eğik, sarı, yaprak döker), kuruyor (kahverengi, yapraksız).
+- Koyu temada gece: ay, yıldızlar, ateş böcekleri.
+- Dokunulan bitkinin bilgi kartı: ad, tür, durum, Bitki sayfası, Taşı, Kaldır.
+
 ## Sonraki sürümler
-Mevsimler, tohum açma, bahçe genişletme, ödüller.
+- Aşama 2: mevsimler, günün saati, hava efektleri, bakım sonrası canlanma animasyonu, animasyonları kapatma ayarı.
+- Aşama 3: puan, süs eşyaları, rozetler, bahçe genişletme (yeni tablolar).
