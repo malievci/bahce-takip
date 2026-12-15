@@ -42,7 +42,8 @@ import com.bahce.takip.data.Weather
 import com.bahce.takip.data.gardenSummary
 import com.bahce.takip.data.plantHealth
 import com.bahce.takip.data.seasonOf
-import com.bahce.takip.data.timeOfDayOf
+import com.bahce.takip.data.CurrentWeather
+import com.bahce.takip.data.timeOfDayWith
 import com.bahce.takip.data.weatherOf
 import java.time.LocalDateTime
 import kotlinx.coroutines.delay
@@ -51,8 +52,15 @@ import com.bahce.takip.ui.theme.backdropCardColors
 /** Bahçe sahnesinin anı: mevsim, günün saati ve (süs amaçlı) hava. */
 internal data class GardenMoment(val season: Season, val time: TimeOfDay, val weather: Weather) {
     companion object {
-        fun of(now: LocalDateTime) =
-            GardenMoment(seasonOf(now.toLocalDate()), timeOfDayOf(now.toLocalTime()), weatherOf(now.toLocalDate()))
+        /**
+         * [real] Ayarlardaki konumun gerçek hava durumu: varsa hava ve gündüz/gece ondan alınır,
+         * yoksa tarihe dayalı süs amaçlı hava ve saat kullanılır.
+         */
+        fun of(now: LocalDateTime, real: CurrentWeather? = null) = GardenMoment(
+            season = seasonOf(now.toLocalDate()),
+            time = timeOfDayWith(now.toLocalTime(), real?.isDay),
+            weather = real?.weather ?: weatherOf(now.toLocalDate())
+        )
     }
 }
 
@@ -71,13 +79,16 @@ fun GardenScreen(vm: TreeViewModel, onBack: () -> Unit, onOpenTree: (Long) -> Un
     val animate by vm.gardenAnimations.collectAsState()
 
     // Ekran açıkken saat ilerledikçe sahne güncellenir (dakikada bir kontrol).
-    var moment by remember { mutableStateOf(GardenMoment.of(LocalDateTime.now())) }
+    val realWeather by vm.weather.collectAsState()
+    LaunchedEffect(Unit) { vm.refreshWeather() }
+    var now by remember { mutableStateOf(LocalDateTime.now()) }
     LaunchedEffect(Unit) {
         while (true) {
             delay(60_000)
-            moment = GardenMoment.of(LocalDateTime.now())
+            now = LocalDateTime.now()
         }
     }
+    val moment = GardenMoment.of(now, realWeather)
 
     var emptyAt by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     var selectedId by remember { mutableStateOf<Long?>(null) }
@@ -319,7 +330,7 @@ private fun GardenScene(
             initialValue = 0f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(
-                tween(if (moment.weather == Weather.YAGMUR) 1400 else 9000, easing = LinearEasing)
+                tween(if (moment.weather.rainy) 1400 else 9000, easing = LinearEasing)
             ),
             label = "dusus"
         )
@@ -394,10 +405,11 @@ private fun GardenScene(
         // Hava ve mevsim süsleri gökyüzü dahil bütün sahnenin üzerinde çizilir.
         Canvas(Modifier.matchParentSize()) {
             when {
-                moment.weather == Weather.YAGMUR -> drawRain(fall.value)
+                moment.weather.rainy -> drawRain(fall.value)
                 moment.weather == Weather.KAR -> drawSnowfall(fall.value)
                 moment.season == Season.SONBAHAR -> drawFallingLeaves(fall.value)
-                !night && (moment.season == Season.ILKBAHAR || moment.season == Season.YAZ) ->
+                !night && moment.weather != Weather.SISLI &&
+                    (moment.season == Season.ILKBAHAR || moment.season == Season.YAZ) ->
                     drawButterflies(fall.value)
             }
         }

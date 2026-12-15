@@ -1,6 +1,10 @@
 package com.bahce.takip.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.ui.graphics.luminance
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import com.bahce.takip.data.CurrentWeather
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -95,13 +99,20 @@ fun HomeScreen(
     val trees by vm.trees.collectAsState()
     val tasks by vm.tasks.collectAsState()
     val garden by vm.garden.collectAsState()
+    val weather by vm.weather.collectAsState()
+    val animate by vm.gardenAnimations.collectAsState()
     var menuFor by remember { mutableStateOf<Tree?>(null) }
     var toDelete by remember { mutableStateOf<Tree?>(null) }
+
+    // Ana sayfaya her dönüşte hava durumu gerekiyorsa yenilenir (en fazla saatte bir istek).
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshWeather() }
 
     HomeContent(
         trees = trees,
         tasks = tasks,
         gardenCount = garden.size,
+        weather = weather,
+        animate = animate,
         onAdd = onAdd,
         onOpen = onOpen,
         onLongPress = { menuFor = it },
@@ -166,6 +177,8 @@ internal fun HomeContent(
     onSettings: () -> Unit,
     onGarden: () -> Unit,
     onTracker: () -> Unit,
+    weather: CurrentWeather? = null,
+    animate: Boolean = true,
     initialQuery: String = ""
 ) {
     var query by rememberSaveable { mutableStateOf(initialQuery) }
@@ -174,8 +187,18 @@ internal fun HomeContent(
     val showSearch = trees.size >= SEARCH_MIN_TREES || searching
     val filtered = remember(trees, query) { trees.filter { matchesQuery(it.name, query) } }
 
+    // Konum girildiyse arkada hafif hava animasyonu; içerik bunun üzerinde çizilir.
+    if (weather != null) {
+        WeatherBackdrop(
+            weather = weather.weather,
+            isDay = weather.isDay,
+            dark = MaterialTheme.colorScheme.onBackground.luminance() > 0.5f,
+            animate = animate
+        )
+    }
+
     Scaffold(
-        topBar = { HomeHeader(onSettings = onSettings) },
+        topBar = { HomeHeader(weather = weather, onSettings = onSettings) },
         floatingActionButton = {
             FloatingActionButton(onClick = onAdd) {
                 Icon(Icons.Default.Add, contentDescription = "Yeni bitki")
@@ -354,7 +377,7 @@ private fun TreeCard(
 
 /** Üst başlık: uygulama ikonunun küçük hali, "Bahçe Takip" yazı logosu ve ayarlar düğmesi. */
 @Composable
-private fun HomeHeader(onSettings: () -> Unit) {
+private fun HomeHeader(weather: CurrentWeather?, onSettings: () -> Unit) {
     Surface(
         modifier = Modifier
             .statusBarsPadding()
@@ -377,6 +400,9 @@ private fun HomeHeader(onSettings: () -> Unit) {
             LogoMark(Modifier.size(44.dp))
             Spacer(Modifier.width(12.dp))
             BrandWordmark(modifier = Modifier.weight(1f))
+            if (weather != null) {
+                WeatherBadge(weather, Modifier.padding(start = 8.dp))
+            }
             IconButton(onClick = onSettings) {
                 Icon(Icons.Default.Settings, contentDescription = "Ayarlar", tint = Color.White)
             }

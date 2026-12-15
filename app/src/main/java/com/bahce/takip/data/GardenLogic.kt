@@ -81,7 +81,20 @@ fun timeOfDayOf(time: LocalTime): TimeOfDay = when (time.hour) {
     else -> TimeOfDay.GECE
 }
 
-enum class Weather(val label: String?) { ACIK(null), YAGMUR("Yağmurlu"), KAR("Karlı") }
+/**
+ * Hava türü. [label] bahçe etiketinde gösterilir (açık havada etiket yok), [description] ana sayfada.
+ */
+enum class Weather(val label: String?, val description: String) {
+    ACIK(null, "Açık"),
+    BULUTLU("Bulutlu", "Bulutlu"),
+    SISLI("Sisli", "Sisli"),
+    YAGMUR("Yağmurlu", "Yağmurlu"),
+    KAR("Karlı", "Karlı"),
+    FIRTINA("Fırtınalı", "Fırtınalı");
+
+    /** Yağmur damlaları çizilecek mi (yağmur ve fırtına). */
+    val rainy: Boolean get() = this == YAGMUR || this == FIRTINA
+}
 
 /**
  * Süs amaçlı günlük hava: gerçek hava durumu değildir, tarihe göre sabittir (aynı gün hep aynı).

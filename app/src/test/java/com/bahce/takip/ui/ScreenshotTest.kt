@@ -9,6 +9,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import com.bahce.takip.MainActivity
 import com.bahce.takip.data.Category
+import com.bahce.takip.data.CurrentWeather
 import com.bahce.takip.data.GardenCell
 import com.bahce.takip.data.GeneralKind
 import com.bahce.takip.data.GeneralNote
@@ -136,6 +137,42 @@ class ScreenshotTest {
         )
     }
 
+    // ---- Ana sayfa: hava durumu ----
+
+    private fun weather(kind: Weather, temp: Double, day: Boolean = true, place: String = "Urla, İzmir") =
+        CurrentWeather(place, kind, temp, day, fetchedAt = 0)
+
+    @Test
+    fun anaSayfa_havaYagmurlu() = capture("23_ana_sayfa_yagmurlu") {
+        home(
+            trees = sampleTrees,
+            tasks = listOf(task(sampleTrees[2], MaintenanceType.GUBRELEME, 4)),
+            gardenCount = 5,
+            weather = weather(Weather.YAGMUR, 14.4)
+        )
+    }
+
+    @Test
+    fun anaSayfa_havaAcik() = capture("24_ana_sayfa_gunesli") {
+        home(trees = sampleTrees.take(4), tasks = emptyList(), gardenCount = 2, weather = weather(Weather.ACIK, 27.6))
+    }
+
+    @Test
+    fun anaSayfa_havaKarli() = capture("25_ana_sayfa_karli") {
+        home(trees = sampleTrees.take(4), tasks = emptyList(), gardenCount = 2, weather = weather(Weather.KAR, -2.3, place = "Erzurum"))
+    }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun anaSayfa_havaGeceKoyu() = capture("26_ana_sayfa_gece_koyu") {
+        home(trees = sampleTrees, tasks = emptyList(), gardenCount = 5, weather = weather(Weather.ACIK, 9.0, day = false))
+    }
+
+    @Test
+    fun bahceOyunu_gercekHavaSisli() = capture("27_bahce_sisli") {
+        garden(sampleCells, sampleStatus, moment = GardenMoment(Season.SONBAHAR, TimeOfDay.SABAH, Weather.SISLI))
+    }
+
     // ---- Bahçe Oyunu ----
 
     @Test
@@ -227,7 +264,13 @@ class ScreenshotTest {
     }
 
     @Composable
-    private fun home(trees: List<Tree>, tasks: List<TaskItem>, gardenCount: Int, query: String = "") {
+    private fun home(
+        trees: List<Tree>,
+        tasks: List<TaskItem>,
+        gardenCount: Int,
+        query: String = "",
+        weather: CurrentWeather? = null
+    ) {
         HomeContent(
             trees = trees,
             tasks = tasks,
@@ -238,6 +281,8 @@ class ScreenshotTest {
             onSettings = {},
             onGarden = {},
             onTracker = {},
+            weather = weather,
+            animate = false,
             initialQuery = query
         )
     }

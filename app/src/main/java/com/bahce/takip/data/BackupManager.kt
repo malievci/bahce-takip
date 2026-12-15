@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.room.withTransaction
 import com.bahce.takip.reminders.ReminderScheduler
+import kotlinx.coroutines.flow.first
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -55,6 +56,7 @@ class BackupManager(
         val cells = dao.getAllCells()
         val generals = dao.getAllGeneral()
         val s = settings.get()
+        val location = settings.weatherLocation.first()
 
         // Her dosya zip'e bir kez yazılır: mutlak yol -> zip içindeki ad
         val files = LinkedHashMap<String, String>()
@@ -190,7 +192,12 @@ class BackupManager(
         }
 
         val data = obj(
-            "settings" to obj("enabled" to s.enabled, "hour" to s.hour, "minute" to s.minute),
+            "settings" to obj(
+                "enabled" to s.enabled, "hour" to s.hour, "minute" to s.minute,
+                "location" to location?.let {
+                    obj("name" to it.name, "latitude" to it.latitude, "longitude" to it.longitude)
+                }
+            ),
             "species" to speciesArr,
             "species_tasks" to taskArr,
             "trees" to treeArr,
@@ -314,6 +321,8 @@ class BackupManager(
             // 5) Ayarlar ve günlük hatırlatıcı işi
             settings.setEnabled(parsed.settings.enabled)
             settings.setTime(parsed.settings.hour, parsed.settings.minute)
+            // Yedekte konum varsa geri yüklenir; yoksa (eski yedek) mevcut konum korunur.
+            parsed.location?.let { settings.setWeatherLocation(it) }
             if (parsed.settings.enabled) {
                 ReminderScheduler.schedule(
                     context, parsed.settings.hour, parsed.settings.minute, replace = true
@@ -345,7 +354,8 @@ internal class Parsed(
     val notes: List<PlantNote>,
     val garden: List<GardenCell>,
     val general: List<GeneralNote>,
-    val skippedPhotos: Int
+    val skippedPhotos: Int,
+    val location: WeatherLocation? = null
 )
 
 /**
@@ -361,6 +371,9 @@ internal fun parseBackupData(data: JSONObject, extracted: Set<String>, photosDir
         hour = st.getInt("hour"),
         minute = st.getInt("minute")
     )
+    val location = st.optJSONObject("location")?.let {
+        WeatherLocation(it.getString("name"), it.getDouble("latitude"), it.getDouble("longitude"))
+    }
 
     val species = mutableListOf<Species>()
     data.getJSONArray("species").each { o ->
@@ -474,7 +487,7 @@ internal fun parseBackupData(data: JSONObject, extracted: Set<String>, photosDir
         )
     }
 
-    return Parsed(settings, species, tasks, trees, photos, records, notes, garden, general, skipped)
+    return Parsed(settings, species, tasks, trees, photos, records, notes, garden, general, skipped, location)
 }
 
 private fun obj(vararg pairs: Pair<String, Any?>): JSONObject =

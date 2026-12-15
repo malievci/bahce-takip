@@ -1,5 +1,24 @@
 # Değişiklik Notları
 
+## 0.19.0 (versionCode 20)
+
+Yeni:
+- **Hava durumu:** Ayarlar > Hava durumu > Konum'dan il ya da ilçe aranıp seçilir. Seçilince:
+  - Ana sayfanın üstünde, "Bahçe Takip" yazısının hizasında ve ayarlar düğmesinden önce hava simgesi, sıcaklık ve yer adı görünür ("14° Urla", yanında bulut simgesi)
+  - Ana sayfanın arka planında havaya göre hafif bir animasyon olur: güneşli günde ışıltı, bulutlu havada süzülen bulutlar, yağmur damlaları, kar taneleri, sis bantları, açık gecede yıldızlar. İçeriğin okunurluğunu bozmayacak kadar soluktur
+  - Bahçe Oyunu tarihe dayalı süs havası yerine gerçek havayı kullanır; gece/gündüz de gün doğumu ve batımına göre belirlenir
+- Ayarlar'daki "Animasyonlar" anahtarı ana sayfadaki hava animasyonunu da kapsar
+
+Gizlilik ve veri:
+- Hava bilgisi Open-Meteo'dan alınır (ücretsiz, hesap ya da anahtar gerekmez). Yalnızca seçilen yerin yaklaşık koordinatı (2 basamak, yaklaşık 1 km) gönderilir; telefonun konumu (GPS) kullanılmaz, konum izni istenmez
+- Konum girilmemişse hiçbir istek yapılmaz. Uygulamaya internet izni eklendi; başka hiçbir veri gönderilmez
+- Hava en fazla saatte bir yenilenir ve telefonda saklanır; internet yoksa son alınan veri 6 saate kadar gösterilir
+- Konum yedeğe yazılır ve geri yüklenir (eski yedeklerde konum yoksa mevcut konum korunur). Veritabanı değişmedi (sürüm 9)
+
+Geliştirme:
+- Hava kodlarının çevrilmesi, yanıtların okunması, yenileme süresi ve gündüz/gece düzeltmesi `WeatherLogic.kt`'de, birim testleriyle
+- Ekran görüntüleri: ana sayfa yağmurlu, güneşli, karlı ve koyu temada gece; sisli bahçe
+
 ## 0.18.0 (versionCode 19)
 
 Yeni:
