@@ -17,6 +17,11 @@ Düzeltmeler:
 Veri:
 - Veritabanı değişmedi (sürüm 7). Yedek biçimi aynı (formatVersion 1), data.json'daki bitkilere "category" eklendi
 
+Geliştirme:
+- İlk unit testler: bakım mantığı (bekleyen işler, "Yapıldı" hesabı), aralık hesabı ve tür kataloğu araması, hatırlatıcı türü seçimi, yedek okuma (kategori dahil) ve veritabanı migration'ı (ilk sürümden 7'ye, veri korunarak)
+- CI her derlemede unit testleri ve lint'i çalıştırır. Testler başarısızsa APK derlenmez. Test ve lint raporları Actions > Artifacts altında
+- Lint şimdilik derlemeyi durdurmaz, yalnızca rapor üretir (ilk rapor temizlendikten sonra zorunlu yapılacak)
+
 ## 0.11.0 (versionCode 12)
 
 Yeni:

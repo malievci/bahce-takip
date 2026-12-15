@@ -73,6 +73,9 @@ object NotificationHelper {
             .addAction(0, "Yapıldı", donePending)
             .build()
 
+        // Android 13 ve üzerinde izin yoksa bildirim gösterilmez.
+        if (needsNotificationPermission(context)) return
+
         try {
             // Aynı kayıt için önceki bildirim (1 gün önce, tarih günü) yenisiyle yer değiştirir.
             NotificationManagerCompat.from(context).notify(requestCode, notification)

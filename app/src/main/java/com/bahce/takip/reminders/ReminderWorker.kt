@@ -39,13 +39,7 @@ class ReminderWorker(
                 activeDueRecords(records).forEach inner@{ record ->
                     val due = record.nextDueDate ?: return@inner
                     val days = daysUntil(due, today)
-                    val kind = when {
-                        days == 0L -> NotificationHelper.KIND_DUE_DAY
-                        days == 1L -> NotificationHelper.KIND_DAY_BEFORE
-                        // Çok eski gecikmeler için bildirim yağmuru olmasın diye süre sınırlıdır.
-                        days < 0L && -days <= OVERDUE_MAX_DAYS -> NotificationHelper.KIND_OVERDUE
-                        else -> return@inner
-                    }
+                    val kind = reminderKindFor(days) ?: return@inner
                     if (repo.markNotified(record.id, kind)) {
                         NotificationHelper.show(applicationContext, tree, record, kind, overdueDays = -days)
                     }
@@ -56,9 +50,18 @@ class ReminderWorker(
             Result.retry()
         }
     }
+}
 
-    private companion object {
-        /** Bu kadar günden daha eski gecikmeler için "gecikti" bildirimi gönderilmez. */
-        const val OVERDUE_MAX_DAYS = 7L
-    }
+/** Bu kadar günden daha eski gecikmeler için "gecikti" bildirimi gönderilmez. */
+internal const val OVERDUE_MAX_DAYS = 7L
+
+/**
+ * Sonraki tarihe kalan gün sayısına göre gönderilecek bildirim türü; bildirim gerekmiyorsa null.
+ * Çok eski gecikmeler için bildirim yağmuru olmasın diye gecikme süresi sınırlıdır.
+ */
+internal fun reminderKindFor(daysUntilDue: Long): String? = when {
+    daysUntilDue == 1L -> NotificationHelper.KIND_DAY_BEFORE
+    daysUntilDue == 0L -> NotificationHelper.KIND_DUE_DAY
+    daysUntilDue < 0L && -daysUntilDue <= OVERDUE_MAX_DAYS -> NotificationHelper.KIND_OVERDUE
+    else -> null
 }
