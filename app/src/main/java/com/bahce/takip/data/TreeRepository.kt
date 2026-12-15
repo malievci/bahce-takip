@@ -4,7 +4,6 @@ import android.net.Uri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
-import java.time.temporal.ChronoUnit
 
 class TreeRepository(
     private val dao: TreeDao,
@@ -172,24 +171,11 @@ class TreeRepository(
     suspend fun markMaintenanceDone(recordId: Long): Boolean =
         withContext(Dispatchers.IO) {
             val old = dao.getMaintenance(recordId) ?: return@withContext false
-            val due = old.nextDueDate ?: return@withContext false
+            val next = completedCopy(old, LocalDate.now()) ?: return@withContext false
             val stillActive = activeDueRecords(dao.listMaintenance(old.treeId)).any { it.id == recordId }
             if (!stillActive) return@withContext false
 
-            val interval = maxOf(
-                1L,
-                ChronoUnit.DAYS.between(LocalDate.parse(old.date.take(10)), LocalDate.parse(due.take(10)))
-            )
-            val today = LocalDate.now()
-            dao.upsertMaintenance(
-                old.copy(
-                    id = 0L,
-                    date = today.toString(),
-                    nextDueDate = today.plusDays(interval).toString(),
-                    note = null,
-                    createdAt = System.currentTimeMillis()
-                )
-            )
+            dao.upsertMaintenance(next)
             true
         }
 

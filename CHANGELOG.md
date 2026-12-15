@@ -1,5 +1,27 @@
 # Değişiklik Notları
 
+## 0.12.0 (versionCode 13)
+
+Yeni:
+- **Uygulama teması:** Renkler artık ikonun turkuaz-yeşil tonlarından geliyor. Önceden düğmeler, sekmeler, anahtarlar ve kategori başlıkları varsayılan mor renkteydi
+- **Koyu tema:** Telefon koyu temadaysa uygulama da koyu açılır. Arka plandaki ikon görseli koyu tona doğru soluklaşır, kartlar ve formlar koyu renklere geçer, açılışta beyaz parlama olmaz
+- Üst çubuk ve ayar satırları hafif opak bir zemin üzerinde durur, arka plan görseli üzerinde daha kolay okunur
+- Uygulama tüm Android sürümlerinde durum ve gezinme çubuklarının arkasına kadar uzanır (Android 15'teki görünümle aynı)
+
+Düzeltmeler:
+- **Yedekte kategori kayboluyordu:** Bitkilerin kategorisi (Ağaçlar, Çiçekler, Bostan) artık yedeğe yazılır ve geri yüklenir. 0.11.0 ile alınan yedeklerde kategori bilgisi yoktur, bu yedeklerden geri yüklenen bitkiler "Ağaçlar" altında gelir
+- **Çift kayıt:** Bitki ve bakım formlarında "Kaydet" düğmesi kayıt sürerken kilitlenir. İki kez basınca aynı kayıt iki kez eklenmez
+- **Kaçırılan hatırlatıcılar:** Telefon kapalıyken ya da günlük kontrol çalışamadığı için kaçırılan işler için bir kez "Gecikti" bildirimi gelir (en çok 7 gün geriye bakılır, eski gecikmeler için bildirim yağmuru olmaz)
+- **Hata mesajları:** Kaydetme, silme ya da fotoğraf ekleme başarısız olursa artık kısa bir uyarı gösterilir (önceden sessizce yok sayılıyordu)
+
+Veri:
+- Veritabanı değişmedi (sürüm 7). Yedek biçimi aynı (formatVersion 1), data.json'daki bitkilere "category" eklendi
+
+Geliştirme:
+- İlk unit testler: bakım mantığı (bekleyen işler, "Yapıldı" hesabı), aralık hesabı ve tür kataloğu araması, hatırlatıcı türü seçimi, yedek okuma (kategori dahil) ve veritabanı migration'ı (ilk sürümden 7'ye, veri korunarak)
+- CI her derlemede unit testleri ve lint'i çalıştırır. Testler başarısızsa APK derlenmez. Test ve lint raporları Actions > Artifacts altında
+- Lint şimdilik derlemeyi durdurmaz, yalnızca rapor üretir (ilk rapor temizlendikten sonra zorunlu yapılacak)
+
 ## 0.11.0 (versionCode 12)
 
 Yeni:

@@ -44,3 +44,27 @@ fun activeDueRecords(records: List<MaintenanceRecord>): List<MaintenanceRecord> 
 
 fun daysUntil(iso: String, today: LocalDate = LocalDate.now()): Long =
     ChronoUnit.DAYS.between(today, LocalDate.parse(iso.take(10)))
+
+/**
+ * Bildirimdeki "Yapıldı" için yeni kayıt: aynı işlem [today] tarihiyle yapılmış sayılır, sonraki
+ * tarih önceki kaydın aralığı kadar (kayıt tarihi ile sonraki tarih arası, en az 1 gün) sonradır.
+ * Kaydın sonraki tarihi yoksa null döner.
+ */
+fun completedCopy(
+    old: MaintenanceRecord,
+    today: LocalDate,
+    now: Long = System.currentTimeMillis()
+): MaintenanceRecord? {
+    val due = old.nextDueDate ?: return null
+    val interval = maxOf(
+        1L,
+        ChronoUnit.DAYS.between(LocalDate.parse(old.date.take(10)), LocalDate.parse(due.take(10)))
+    )
+    return old.copy(
+        id = 0L,
+        date = today.toString(),
+        nextDueDate = today.plusDays(interval).toString(),
+        note = null,
+        createdAt = now
+    )
+}

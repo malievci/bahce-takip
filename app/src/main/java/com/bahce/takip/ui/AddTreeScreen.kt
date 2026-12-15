@@ -104,6 +104,8 @@ private fun TreeForm(vm: TreeViewModel, existing: Tree?, onBack: () -> Unit) {
     var showQuickAdd by rememberSaveable { mutableStateOf(false) }
     var expanded by remember { mutableStateOf(false) }
     var offer by remember { mutableStateOf<TemplateOffer?>(null) }
+    // Kayıt sürerken düğme kilitlenir, iki kez basılınca bitki iki kez eklenmez.
+    var saving by remember { mutableStateOf(false) }
 
     val scope = rememberCoroutineScope()
     val speciesList by vm.species.collectAsState()
@@ -278,8 +280,18 @@ private fun TreeForm(vm: TreeViewModel, existing: Tree?, onBack: () -> Unit) {
 
             Button(
                 onClick = {
+                    saving = true
                     if (existing == null) {
-                        vm.addTree(name.trim(), selected, location.trim().ifBlank { null }, dateIso, coverUri, coverFromCamera, category) { newTreeId ->
+                        vm.addTree(
+                            name.trim(),
+                            selected,
+                            location.trim().ifBlank { null },
+                            dateIso,
+                            coverUri,
+                            coverFromCamera,
+                            category,
+                            onFailure = { saving = false }
+                        ) { newTreeId ->
                             scope.launch {
                                 val count = selected?.let { vm.taskCount(it.id) } ?: 0
                                 if (selected != null && count > 0) {
@@ -299,11 +311,12 @@ private fun TreeForm(vm: TreeViewModel, existing: Tree?, onBack: () -> Unit) {
                             coverUri,
                             coverFromCamera = coverFromCamera,
                             category = category,
+                            onFailure = { saving = false },
                             onDone = onBack
                         )
                     }
                 },
-                enabled = name.isNotBlank(),
+                enabled = name.isNotBlank() && !saving,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Kaydet")
