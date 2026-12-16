@@ -1,5 +1,19 @@
 # Değişiklik Notları
 
+## 0.21.0 (versionCode 22)
+
+Arayüz:
+- **Ana sayfa sadeleşti:** Bitkilerin uzun listesi yerine "Bahçem" altında üç büyük kart: Ağaçlar, Çiçekler, Bostan. Her kartta o gruptaki gerçek bitkilerin küçük bahçe çizimi (Bahçe Oyunu çizimleriyle), bitki ve tür sayısı, varsa "2 iş gecikti" / "Bugün 1 iş" etiketi. Bitki yokken örnek bitkiler soluk görünür. Arama sürerken tüm gruplardan eşleşen bitkiler tek listede çıkar
+- **Kategori sayfası:** Karta dokununca o grubun sayfası açılır. Bitkiler türlerine göre kümelenir: her tür bir kart (türün çizimi, adı, bitki sayısı) ve altında o türün bitkileri satır satır (kapak fotoğrafı ya da çizim, konum, gecikmiş/bugün etiketi). Türü belirtilmeyenler en sonda. Buradaki + ile açılan yeni bitki formunda kategori önceden seçili gelir
+- **Türler sayfası:** Her tür bir kart: türün bitki çizimi, adı, İtalik Latince adı ve "3 bitki" etiketi. "Bahçemde" ve "Bitkisi olmayan" diye iki grup. Boşken açıklama, "Yeni tür" düğmesi
+- **Yeni sayfa başlıkları:** Tüm alt sayfalarda (Ayarlar, Türler, Takip, Bahçe Oyunu, bitki sayfası, notlar, kategori ve ekleme formları) aynı başlık: yuvarlak geri/kapat düğmesi, logodaki serif yazıyla büyük başlık, altında kısa bilgi (ör. "7 bitki · 3 tür", "4 iş · 1 gecikmiş"), sağda yuvarlak işlem düğmeleri (düzenle, notlar, sil)
+- Takip ve bitki sayfasındaki sekmeler hap şeklinde seçiciye dönüştü. Bitki sayfasında ad artık yalnızca başlıkta, altında tür ve konum
+
+Geliştirme:
+- Türe göre kümeleme ve kategori sayıları `CategoryLogic.kt`'de, birim testleriyle (tür kaydına göre, yoksa Türkçe harf farkı gözetmeden ada göre)
+- Ekran görüntüleri: 43-47 (kategori sayfası açık/koyu/boş, Türler dolu/boş); ana sayfa görüntüleri yeni tasarımı gösterir
+- Veritabanı değişmedi (sürüm 9)
+
 ## 0.20.0 (versionCode 21)
 
 Arayüz:

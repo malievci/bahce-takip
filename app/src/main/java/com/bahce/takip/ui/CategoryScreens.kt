@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items as listItems
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -32,6 +34,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -456,66 +459,143 @@ internal fun CategoryContent(
             CategoryEmpty(category, onAdd, Modifier.padding(padding))
             return@Scaffold
         }
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
+        LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            groups.forEach { group ->
-                item(key = "g_${group.key}", span = { GridItemSpan(maxLineSpan) }) {
-                    SpeciesGroupHeader(category, group.label, group.trees.size, group.specified)
-                }
-                items(group.trees, key = { it.id }) { tree ->
-                    TreeCard(
-                        tree = tree,
-                        onClick = { onOpen(tree.id) },
-                        onLongClick = { onLongPress(tree) },
-                        showType = false,
-                        due = due[tree.id]
-                    )
-                }
+            listItems(groups, key = { it.key }) { group ->
+                SpeciesGroupCard(
+                    category = category,
+                    label = group.label,
+                    specified = group.specified,
+                    trees = group.trees,
+                    due = due,
+                    onOpen = onOpen,
+                    onLongPress = onLongPress
+                )
             }
         }
     }
 }
 
-/** Tür kümesinin başlığı: türün küçük çizimi, adı ve bitki sayısı. */
+/**
+ * Bir türün kartı: üstte türün çizimi, adı ve bitki sayısı; altında o türün bitkileri satır satır
+ * (küçük resim, ad, konum, iş etiketi). Aynı türden bitkiler tek kartta bir arada durur.
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun SpeciesGroupHeader(category: String, label: String, count: Int, specified: Boolean) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
+private fun SpeciesGroupCard(
+    category: String,
+    label: String,
+    specified: Boolean,
+    trees: List<Tree>,
+    due: Map<Long, Long>,
+    onOpen: (Long) -> Unit,
+    onLongPress: (Tree) -> Unit
+) {
+    val palette = categoryPalette(category)
+    Card(
+        shape = RoundedCornerShape(22.dp),
+        colors = com.bahce.takip.ui.theme.backdropCardColors(),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Box(
+        // Başlık şeridi: kategori renginde
+        Row(
             modifier = Modifier
-                .size(38.dp)
-                .clip(CircleShape)
-                .background(Brush.verticalGradient(categoryPalette(category).background)),
-            contentAlignment = Alignment.Center
+                .fillMaxWidth()
+                .background(Brush.horizontalGradient(palette.background))
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             val look = remember(category, label) { plantLook(category, if (specified) label else null) }
-            Canvas(Modifier.size(30.dp)) { drawPlant(look, PlantHealth.SAGLIKLI) }
-        }
-        Spacer(Modifier.width(12.dp))
-        Text(
-            label,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = if (specified) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f, fill = false),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Spacer(Modifier.width(8.dp))
-        Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.secondaryContainer) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.7f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Canvas(Modifier.size(36.dp)) { drawPlant(look, PlantHealth.SAGLIKLI) }
+            }
+            Spacer(Modifier.width(12.dp))
             Text(
-                "$count",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                modifier = Modifier.padding(horizontal = 9.dp, vertical = 2.dp)
+                label,
+                style = TextStyle(fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold, fontSize = 20.sp),
+                color = if (specified) palette.accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
+            Text(
+                "${trees.size} bitki",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+            )
+        }
+        trees.forEachIndexed { i, tree ->
+            if (i > 0) {
+                HorizontalDivider(
+                    modifier = Modifier.padding(start = 76.dp, end = 14.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                )
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .combinedClickable(onClick = { onOpen(tree.id) }, onLongClick = { onLongPress(tree) })
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TreeThumb(tree, Modifier.size(50.dp))
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(tree.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    val loc = tree.location?.trim()?.takeIf { it.isNotEmpty() }
+                    Text(
+                        loc ?: "Konum girilmedi",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (loc == null) 0.6f else 1f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                val d = due[tree.id]
+                when {
+                    d != null && d < 0 -> StatusPill("${-d} gün gecikti", urgent = true)
+                    d == 0L -> StatusPill("Bugün", urgent = false)
+                }
+                Icon(
+                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+/** Bitkinin küçük resmi: kapak fotoğrafı ya da çizimi. */
+@Composable
+private fun TreeThumb(tree: Tree, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(Brush.verticalGradient(categoryPalette(tree.category).background)),
+        contentAlignment = Alignment.Center
+    ) {
+        val cover = tree.coverPhotoPath
+        if (cover != null) {
+            AsyncImage(
+                model = File(cover),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            val look = remember(tree.category, tree.name, tree.type) { plantLook(tree.category, tree.name, tree.type) }
+            Canvas(Modifier.fillMaxSize().padding(5.dp)) { drawPlant(look, PlantHealth.SAGLIKLI) }
         }
     }
 }
