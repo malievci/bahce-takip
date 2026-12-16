@@ -2,6 +2,21 @@ package com.bahce.takip.ui
 
 import android.widget.Toast
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.height
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Card
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Surface
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.style.TextOverflow
+import com.bahce.takip.data.PlantHealth
+import com.bahce.takip.data.SpeciesWithCount
+import com.bahce.takip.ui.theme.backdropCardColors
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
@@ -74,7 +89,6 @@ import java.time.LocalDate
 // Tür listesi
 // ------------------------------------------------------------------
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SpeciesListScreen(
     vm: TreeViewModel,
@@ -82,49 +96,141 @@ fun SpeciesListScreen(
     onOpen: (Long) -> Unit
 ) {
     val list by vm.speciesWithCount.collectAsState()
+    SpeciesListContent(list = list, onBack = onBack, onOpen = onOpen)
+}
+
+/**
+ * Türler sayfasının görünümü: her tür bir kart (çizim, ad, Latince ad, bitki sayısı).
+ * Bitkisi olan türler önce, sonra bitkisi olmayanlar. ViewModel'e bağlı değildir.
+ */
+@Composable
+internal fun SpeciesListContent(
+    list: List<SpeciesWithCount>,
+    onBack: () -> Unit,
+    onOpen: (Long) -> Unit
+) {
+    val used = list.filter { it.treeCount > 0 }
+    val unused = list.filter { it.treeCount == 0 }
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Türler") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
-                    }
-                }
+            ScreenHeader(
+                title = "Türler",
+                subtitle = if (list.isEmpty()) "Henüz tür yok" else "${list.size} tür · ${list.sumOf { it.treeCount }} bitki",
+                onBack = onBack
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { onOpen(0L) }) {
-                Icon(Icons.Default.Add, contentDescription = "Yeni tür")
-            }
+            ExtendedFloatingActionButton(
+                onClick = { onOpen(0L) },
+                icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                text = { Text("Yeni tür") }
+            )
         }
     ) { padding ->
         if (list.isEmpty()) {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(padding).padding(32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                IconBadge(AppIcons.Leaf, Modifier.size(64.dp))
+                Spacer(Modifier.height(16.dp))
+                Text("Henüz tür yok", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Türler, aynı cins bitkilere topluca bakım hatırlatıcısı eklemeyi sağlar. Örneğin bütün zeytinler için yılda bir budama.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
+            return@Scaffold
+        }
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            if (used.isNotEmpty()) {
+                item(key = "h_used") { SpeciesListLabel("Bahçemde") }
+                items(used, key = { it.species.id }) { item -> SpeciesCard(item, onClick = { onOpen(item.species.id) }) }
+            }
+            if (unused.isNotEmpty()) {
+                item(key = "h_unused") { SpeciesListLabel("Bitkisi olmayan") }
+                items(unused, key = { it.species.id }) { item -> SpeciesCard(item, onClick = { onOpen(item.species.id) }) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SpeciesListLabel(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 8.dp, top = 8.dp)
+    )
+}
+
+/** Tür kartı: solda türün bitki çizimi, ad ve Latince ad, sağda bitki sayısı. */
+@Composable
+private fun SpeciesCard(item: SpeciesWithCount, onClick: () -> Unit) {
+    val s = item.species
+    Card(
+        onClick = onClick,
+        shape = RoundedCornerShape(20.dp),
+        colors = backdropCardColors(),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            val look = remember(s.name, s.latinName) { plantLook(null, s.name, s.latinName) }
             Box(
-                modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
+                modifier = Modifier
+                    .size(52.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f)),
                 contentAlignment = Alignment.Center
             ) {
-                Text("Henüz tür yok. + ile ekleyebilirsiniz.")
+                Canvas(Modifier.size(44.dp)) { drawPlant(look, PlantHealth.SAGLIKLI) }
             }
-        } else {
-            LazyColumn(modifier = Modifier.fillMaxSize().padding(padding)) {
-                items(list, key = { it.species.id }) { item ->
-                    ListItem(
-                        modifier = Modifier.clickable { onOpen(item.species.id) },
-                        headlineContent = { Text(item.species.name) },
-                        supportingContent = {
-                            Text(
-                                listOfNotNull(
-                                    item.species.latinName?.takeIf { it.isNotBlank() },
-                                    "${item.treeCount} bitki"
-                                ).joinToString(" · ")
-                            )
-                        }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(s.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val latin = s.latinName?.takeIf { it.isNotBlank() }
+                if (latin != null) {
+                    Text(
+                        latin,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontStyle = FontStyle.Italic,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
-                    HorizontalDivider()
                 }
             }
+            Spacer(Modifier.width(8.dp))
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = if (item.treeCount > 0) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
+            ) {
+                Text(
+                    if (item.treeCount > 0) "${item.treeCount} bitki" else "bitki yok",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (item.treeCount > 0) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                )
+            }
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
@@ -310,9 +416,7 @@ internal fun SpeciesEditorContent(
         onSave = onSave,
         actions = {
             if (!isNew) {
-                IconButton(onClick = onDelete) {
-                    Icon(Icons.Default.Delete, contentDescription = "Sil")
-                }
+                HeaderButton(icon = Icons.Default.Delete, description = "Sil", onClick = onDelete, tint = MaterialTheme.colorScheme.error)
             }
         }
     ) {
@@ -495,9 +599,7 @@ internal fun TaskFormContent(
         onSave = onSave,
         actions = {
             if (onDelete != null) {
-                IconButton(onClick = onDelete) {
-                    Icon(Icons.Default.Delete, contentDescription = "Şablonu sil")
-                }
+                HeaderButton(icon = Icons.Default.Delete, description = "Şablonu sil", onClick = onDelete, tint = MaterialTheme.colorScheme.error)
             }
         }
     ) {

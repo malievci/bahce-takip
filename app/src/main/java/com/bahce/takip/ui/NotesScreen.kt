@@ -53,13 +53,10 @@ fun NotesScreen(vm: TreeViewModel, treeId: Long, onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(tree?.name ?: "Notlar") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
-                    }
-                }
+            ScreenHeader(
+                title = "Notlar",
+                subtitle = listOfNotNull(tree?.name, "${notes.size} not").joinToString(" · "),
+                onBack = onBack
             )
         },
         floatingActionButton = {

@@ -88,9 +88,14 @@ data class TreeInput(
 
 /** treeId null ise yeni bitki, doluysa o bitkinin düzenlenmesi. */
 @Composable
-fun TreeFormScreen(vm: TreeViewModel, treeId: Long?, onBack: () -> Unit) {
+fun TreeFormScreen(
+    vm: TreeViewModel,
+    treeId: Long?,
+    onBack: () -> Unit,
+    initialCategory: String? = null
+) {
     if (treeId == null) {
-        TreeForm(vm = vm, existing = null, onBack = onBack)
+        TreeForm(vm = vm, existing = null, onBack = onBack, initialCategory = initialCategory)
     } else {
         val existing by produceState<Tree?>(initialValue = null, treeId) {
             value = vm.tree(treeId).first()
@@ -108,7 +113,12 @@ fun TreeFormScreen(vm: TreeViewModel, treeId: Long?, onBack: () -> Unit) {
 
 /** Kaydetme ve şablon önerisi; görünüm [TreeFormContent]'tedir. */
 @Composable
-private fun TreeForm(vm: TreeViewModel, existing: Tree?, onBack: () -> Unit) {
+private fun TreeForm(
+    vm: TreeViewModel,
+    existing: Tree?,
+    onBack: () -> Unit,
+    initialCategory: String? = null
+) {
     val speciesList by vm.species.collectAsState()
     var offer by remember { mutableStateOf<TemplateOffer?>(null) }
     // Kayıt sürerken düğme kilitlenir, iki kez basılınca bitki iki kez eklenmez.
@@ -120,6 +130,7 @@ private fun TreeForm(vm: TreeViewModel, existing: Tree?, onBack: () -> Unit) {
         speciesList = speciesList,
         saving = saving,
         onBack = onBack,
+        initialCategory = initialCategory?.takeIf { it in Category.all } ?: Category.AGAC,
         onCreateSpecies = { name, latin, onCreated ->
             val duplicate = speciesList.firstOrNull { it.name.equals(name, ignoreCase = true) }
             if (duplicate != null) {

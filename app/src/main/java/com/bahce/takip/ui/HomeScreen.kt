@@ -80,6 +80,7 @@ import com.bahce.takip.R
 import com.bahce.takip.ui.theme.BrandGradient
 import com.bahce.takip.ui.theme.backdropCardColors
 import com.bahce.takip.data.Category
+import com.bahce.takip.data.categoryStats
 import com.bahce.takip.data.daysUntil
 import com.bahce.takip.data.Tree
 import java.io.File
@@ -94,7 +95,8 @@ fun HomeScreen(
     onEdit: (Long) -> Unit,
     onSettings: () -> Unit,
     onGarden: () -> Unit,
-    onTracker: () -> Unit
+    onTracker: () -> Unit,
+    onCategory: (String) -> Unit
 ) {
     val trees by vm.trees.collectAsState()
     val tasks by vm.tasks.collectAsState()
@@ -102,7 +104,6 @@ fun HomeScreen(
     val weather by vm.weather.collectAsState()
     val animate by vm.gardenAnimations.collectAsState()
     var menuFor by remember { mutableStateOf<Tree?>(null) }
-    var toDelete by remember { mutableStateOf<Tree?>(null) }
 
     // Ana sayfaya her dönüşte hava durumu gerekiyorsa yenilenir (en fazla saatte bir istek).
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshWeather() }
@@ -118,47 +119,16 @@ fun HomeScreen(
         onLongPress = { menuFor = it },
         onSettings = onSettings,
         onGarden = onGarden,
-        onTracker = onTracker
+        onTracker = onTracker,
+        onCategory = onCategory
     )
 
-    menuFor?.let { tree ->
-        AlertDialog(
-            onDismissRequest = { menuFor = null },
-            title = { Text(tree.name) },
-            text = {
-                Column {
-                    TextButton(onClick = {
-                        menuFor = null
-                        onEdit(tree.id)
-                    }) { Text("Düzenle") }
-                    TextButton(onClick = {
-                        menuFor = null
-                        toDelete = tree
-                    }) { Text("Sil") }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { menuFor = null }) { Text("Vazgeç") }
-            }
-        )
-    }
-
-    toDelete?.let { tree ->
-        AlertDialog(
-            onDismissRequest = { toDelete = null },
-            title = { Text("Bitki silinsin mi?") },
-            text = { Text("\"${tree.name}\" ve bu bitkiye ait tüm fotoğraflar, notlar ve bakım kayıtları silinecek.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    vm.deleteTree(tree)
-                    toDelete = null
-                }) { Text("Sil") }
-            },
-            dismissButton = {
-                TextButton(onClick = { toDelete = null }) { Text("Vazgeç") }
-            }
-        )
-    }
+    TreeActionDialogs(
+        menuFor = menuFor,
+        onDismissMenu = { menuFor = null },
+        onEdit = onEdit,
+        onDelete = { vm.deleteTree(it) }
+    )
 }
 
 /**
@@ -179,7 +149,8 @@ internal fun HomeContent(
     onTracker: () -> Unit,
     weather: CurrentWeather? = null,
     animate: Boolean = true,
-    initialQuery: String = ""
+    initialQuery: String = "",
+    onCategory: (String) -> Unit = {}
 ) {
     var query by rememberSaveable { mutableStateOf(initialQuery) }
     val searching = query.isNotBlank()
@@ -205,10 +176,11 @@ internal fun HomeContent(
             }
         }
     ) { padding ->
+        val due = remember(tasks) { dueByTree(tasks) }
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(12.dp),
+            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -244,133 +216,72 @@ internal fun HomeContent(
                 }
             }
 
-            if (searching && filtered.isEmpty()) {
-                item(key = "noresult", span = { GridItemSpan(maxLineSpan) }) {
-                    Text(
-                        "\"${query.trim()}\" ile eşleşen bitki yok.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(vertical = 8.dp)
-                    )
-                }
-            }
-
-            if (trees.isEmpty()) {
-                item(key = "welcome", span = { GridItemSpan(maxLineSpan) }) {
-                    WelcomeCard(onAdd = onAdd)
-                }
-            }
-
-            for (category in Category.all) {
-                if (trees.isEmpty()) break
-                val list = filtered.filter { it.category == category }
-                if (searching && list.isEmpty()) continue
-                item(key = "h_$category", span = { GridItemSpan(maxLineSpan) }) {
-                    CategoryHeader(Category.label(category), list.size)
-                }
-                if (list.isEmpty() && !searching) {
-                    item(key = "e_$category", span = { GridItemSpan(maxLineSpan) }) {
+            if (searching) {
+                // Arama: tüm kategorilerden eşleşen bitkiler tek listede.
+                if (filtered.isEmpty()) {
+                    item(key = "noresult", span = { GridItemSpan(maxLineSpan) }) {
                         Text(
-                            "Bu grupta henüz bitki yok.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(bottom = 4.dp)
+                            "\"${query.trim()}\" ile eşleşen bitki yok.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(vertical = 8.dp)
                         )
                     }
                 }
-                items(list, key = { it.id }) { tree ->
+                items(filtered, key = { it.id }) { tree ->
                     TreeCard(
                         tree = tree,
                         onClick = { onOpen(tree.id) },
-                        onLongClick = { onLongPress(tree) }
+                        onLongClick = { onLongPress(tree) },
+                        due = due[tree.id]
                     )
+                }
+            } else {
+                if (trees.isEmpty()) {
+                    item(key = "welcome", span = { GridItemSpan(maxLineSpan) }) {
+                        WelcomeCard(onAdd = onAdd)
+                    }
+                }
+                item(key = "garden_title", span = { GridItemSpan(maxLineSpan) }) {
+                    SectionTitle(
+                        "Bahçem",
+                        if (trees.isEmpty()) null else "${trees.size} bitki"
+                    )
+                }
+                Category.all.forEach { code ->
+                    item(key = "cat_$code", span = { GridItemSpan(maxLineSpan) }) {
+                        val list = trees.filter { it.category == code }
+                        CategoryTile(
+                            code = code,
+                            trees = list,
+                            stats = categoryStats(list, due),
+                            onClick = { onCategory(code) }
+                        )
+                    }
                 }
             }
         }
     }
 }
 
+/** Ana sayfadaki bölüm başlığı: serif başlık ve sağda küçük sayı. */
 @Composable
-private fun CategoryHeader(title: String, count: Int) {
+private fun SectionTitle(title: String, trailing: String?) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp),
-        verticalAlignment = Alignment.CenterVertically
+        modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 8.dp),
+        verticalAlignment = Alignment.Bottom
     ) {
         Text(
-            text = title,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary
+            title,
+            style = TextStyle(fontFamily = FontFamily.Serif, fontSize = 22.sp, fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f)
         )
-        Spacer(Modifier.width(8.dp))
-        Text("($count)", style = MaterialTheme.typography.bodyMedium)
-    }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun TreeCard(
-    tree: Tree,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
-        colors = backdropCardColors()
-    ) {
-        Column {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(1f)
-                    .background(
-                        if (tree.coverPhotoPath != null) MaterialTheme.colorScheme.surfaceVariant
-                        else MaterialTheme.colorScheme.secondaryContainer
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                val cover = tree.coverPhotoPath
-                if (cover != null) {
-                    AsyncImage(
-                        model = File(cover),
-                        contentDescription = tree.name,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                } else {
-                    Text(
-                        text = tree.name.trim().take(1).uppercase(Locale.forLanguageTag("tr-TR")),
-                        style = TextStyle(fontFamily = FontFamily.Serif, fontSize = 56.sp),
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.55f)
-                    )
-                }
-            }
-            Column(modifier = Modifier.padding(12.dp)) {
-                Text(
-                    text = tree.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                // Tür ve konum boş olsa da satırları yer kaplar: yan yana kartlar aynı yükseklikte kalır.
-                Text(
-                    text = tree.type,
-                    style = MaterialTheme.typography.bodySmall,
-                    minLines = 1,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = tree.location?.trim().orEmpty(),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    minLines = 1,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+        if (trailing != null) {
+            Text(
+                trailing,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

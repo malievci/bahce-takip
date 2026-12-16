@@ -20,6 +20,12 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -147,7 +153,6 @@ object AppIcons {
  * Ekleme/düzenleme sayfası: solda ✕, ortada başlık (ve varsa alt başlık), sağda isteğe bağlı
  * işlemler (ör. sil). Kaydet düğmesi altta sabittir, içerik kaydırılabilir.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FormScaffold(
     title: String,
@@ -163,28 +168,13 @@ fun FormScaffold(
     Scaffold(
         containerColor = containerColor,
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (subtitle != null) {
-                            Text(
-                                subtitle,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onClose) {
-                        Icon(Icons.Default.Close, contentDescription = "Kapat")
-                    }
-                },
-                actions = actions,
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+            ScreenHeader(
+                title = title,
+                subtitle = subtitle,
+                onBack = onClose,
+                navIcon = Icons.Default.Close,
+                navDescription = "Kapat",
+                actions = actions
             )
         },
         bottomBar = {
@@ -495,4 +485,120 @@ fun SettingsValue(text: String) {
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier.padding(start = 8.dp)
     )
+}
+
+// ------------------------------------------------------------------
+// Ekran başlığı
+// ------------------------------------------------------------------
+
+/**
+ * Alt sayfaların ortak başlığı: solda yuvarlak geri (ya da ✕) düğmesi, yanında serif büyük
+ * başlık ve altında kısa bilgi satırı (sayı, bitki adı...), sağda yuvarlak işlem düğmeleri.
+ * Ana sayfadaki logo başlığıyla aynı yazı karakterini kullanır.
+ */
+@Composable
+fun ScreenHeader(
+    title: String,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    navIcon: ImageVector = Icons.AutoMirrored.Filled.ArrowBack,
+    navDescription: String = "Geri",
+    actions: @Composable RowScope.() -> Unit = {}
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        HeaderButton(icon = navIcon, description = navDescription, onClick = onBack)
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                title,
+                style = TextStyle(
+                    fontFamily = FontFamily.Serif,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 25.sp,
+                    lineHeight = 29.sp,
+                    letterSpacing = (-0.3).sp
+                ),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (subtitle != null) {
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), content = actions)
+    }
+}
+
+/** Başlıktaki yuvarlak düğme: hafif şeffaf beyaz zemin, ince kenarlık. */
+@Composable
+fun HeaderButton(
+    icon: ImageVector,
+    description: String,
+    onClick: () -> Unit,
+    tint: Color = MaterialTheme.colorScheme.onSurface
+) {
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.9f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+        modifier = Modifier.size(44.dp)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = description, tint = tint, modifier = Modifier.size(22.dp))
+        }
+    }
+}
+
+/** Hap şeklinde sekme seçici (Takip ve bitki sayfasındaki iki sekme). */
+@Composable
+fun SegmentedTabs(
+    options: List<String>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(50),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.9f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+    ) {
+        Row(Modifier.padding(4.dp)) {
+            options.forEachIndexed { i, text ->
+                val active = i == selected
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(50))
+                        .background(if (active) MaterialTheme.colorScheme.primary else Color.Transparent)
+                        .clickable { onSelect(i) }
+                        .padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
 }

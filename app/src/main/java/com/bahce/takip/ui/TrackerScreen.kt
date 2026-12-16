@@ -101,13 +101,10 @@ internal fun TrackerContent(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Takip") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
-                    }
-                }
+            ScreenHeader(
+                title = "Takip",
+                subtitle = trackerSubtitle(tasks),
+                onBack = onBack
             )
         },
         floatingActionButton = {
@@ -119,18 +116,12 @@ internal fun TrackerContent(
         }
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-            TabRow(selectedTabIndex = tab) {
-                Tab(
-                    selected = tab == 0,
-                    onClick = { tab = 0 },
-                    text = { Text("Yapılacaklar (${tasks.size})") }
-                )
-                Tab(
-                    selected = tab == 1,
-                    onClick = { tab = 1 },
-                    text = { Text("Genel notlar (${notes.size})") }
-                )
-            }
+            SegmentedTabs(
+                options = listOf("Yapılacaklar (${tasks.size})", "Genel notlar (${notes.size})"),
+                selected = tab,
+                onSelect = { tab = it },
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+            )
             if (tab == 0) {
                 TaskList(
                     tasks = tasks,
@@ -381,6 +372,16 @@ internal fun GeneralNoteFormContent(
                 )
             }
         }
+    }
+}
+
+/** Takip başlığının alt satırı. */
+private fun trackerSubtitle(tasks: List<TaskItem>): String {
+    val overdue = tasks.count { t -> t.record.nextDueDate?.let { daysUntil(it) < 0 } == true }
+    return when {
+        tasks.isEmpty() -> "Bekleyen iş yok"
+        overdue > 0 -> "${tasks.size} iş · $overdue gecikmiş"
+        else -> "${tasks.size} iş bekliyor"
     }
 }
 

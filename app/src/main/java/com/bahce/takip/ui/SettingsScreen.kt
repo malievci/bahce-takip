@@ -190,15 +190,7 @@ internal fun SettingsContent(
 ) {
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Ayarlar") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
-            )
+            ScreenHeader(title = "Ayarlar", onBack = onBack)
         }
     ) { padding ->
         Column(

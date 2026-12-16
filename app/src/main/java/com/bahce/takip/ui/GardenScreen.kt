@@ -183,13 +183,10 @@ internal fun GardenContent(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Bahçe Oyunu") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
-                    }
-                }
+            ScreenHeader(
+                title = "Bahçe Oyunu",
+                subtitle = if (summary.plants == 0) "Bahçeniz boş" else "${summary.plants} bitki",
+                onBack = onBack
             )
         }
     ) { padding ->

@@ -17,6 +17,7 @@ import com.bahce.takip.data.IntervalUnit
 import com.bahce.takip.data.ReminderSettings
 import com.bahce.takip.data.Species
 import com.bahce.takip.data.SpeciesTask
+import com.bahce.takip.data.SpeciesWithCount
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -417,6 +418,70 @@ class ScreenshotTest {
     @Test
     @Config(qualifiers = "+night")
     fun ayarlar_koyu() = capture("42_ayarlar_koyu") { settings(enabled = false) }
+
+    // ---- Kategori ve türler ----
+
+    private val orchard = listOf(
+        tree(11, "Bahçe zeytini", "Zeytin", Category.AGAC, "Ön bahçe"),
+        tree(12, "Kapı zeytini", "Zeytin", Category.AGAC, null),
+        tree(13, "Yaşlı zeytin", "Zeytin", Category.AGAC, "Arka bahçe"),
+        tree(14, "Bodur elma", "Elma", Category.AGAC, "Arka bahçe"),
+        tree(15, "Kırmızı elma", "Elma", Category.AGAC, null),
+        tree(16, "Limon", "Limon", Category.AGAC, "Balkon"),
+        tree(17, "Fidan", "", Category.AGAC, "Sera")
+    )
+
+    @Test
+    fun kategori_agaclar() = capture("43_kategori_agaclar") {
+        CategoryContent(
+            category = Category.AGAC, trees = orchard,
+            tasks = listOf(task(orchard[0], MaintenanceType.ILACLAMA, -2, id = 1), task(orchard[3], MaintenanceType.SULAMA, 0, id = 2)),
+            onBack = {}, onOpen = {}, onLongPress = {}, onAdd = {}
+        )
+    }
+
+    @Test
+    fun kategori_bos() = capture("44_kategori_bos") {
+        CategoryContent(
+            category = Category.BOSTAN, trees = emptyList(), tasks = emptyList(),
+            onBack = {}, onOpen = {}, onLongPress = {}, onAdd = {}
+        )
+    }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun kategori_koyu() = capture("45_kategori_cicekler_koyu") {
+        CategoryContent(
+            category = Category.CICEK,
+            trees = listOf(
+                tree(21, "Kırmızı gül", "Gül", Category.CICEK, "Balkon"),
+                tree(22, "Beyaz gül", "Gül", Category.CICEK, null),
+                tree(23, "Lavanta", "Lavanta", Category.CICEK, "Yol kenarı")
+            ),
+            tasks = emptyList(),
+            onBack = {}, onOpen = {}, onLongPress = {}, onAdd = {}
+        )
+    }
+
+    @Test
+    fun turler() = capture("46_turler") {
+        SpeciesListContent(
+            list = listOf(
+                SpeciesWithCount(Species(id = 1, name = "Zeytin", latinName = "Olea europaea"), 3),
+                SpeciesWithCount(Species(id = 2, name = "Elma", latinName = "Malus domestica"), 2),
+                SpeciesWithCount(Species(id = 3, name = "Gül", latinName = "Rosa"), 1),
+                SpeciesWithCount(Species(id = 4, name = "Domates", latinName = "Solanum lycopersicum"), 1),
+                SpeciesWithCount(Species(id = 5, name = "Lavanta", latinName = "Lavandula"), 0),
+                SpeciesWithCount(Species(id = 6, name = "Nar", latinName = null), 0)
+            ),
+            onBack = {}, onOpen = {}
+        )
+    }
+
+    @Test
+    fun turler_bos() = capture("47_turler_bos") {
+        SpeciesListContent(list = emptyList(), onBack = {}, onOpen = {})
+    }
 
     // ---- yardımcılar ----
 

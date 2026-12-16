@@ -227,9 +227,7 @@ internal fun MaintenanceFormContent(
         },
         actions = {
             if (existing != null) {
-                IconButton(onClick = onDelete) {
-                    Icon(Icons.Default.Delete, contentDescription = "Sil")
-                }
+                HeaderButton(icon = Icons.Default.Delete, description = "Sil", onClick = onDelete, tint = MaterialTheme.colorScheme.error)
             }
         }
     ) {

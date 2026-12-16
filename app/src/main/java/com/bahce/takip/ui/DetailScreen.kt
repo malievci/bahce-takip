@@ -146,20 +146,16 @@ fun DetailScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(tree?.name ?: "") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
-                    }
-                },
+            ScreenHeader(
+                title = tree?.name ?: "",
+                subtitle = listOfNotNull(
+                    tree?.type?.takeIf { it.isNotBlank() },
+                    tree?.location?.takeIf { it.isNotBlank() }
+                ).joinToString(" · ").ifBlank { null },
+                onBack = onBack,
                 actions = {
-                    IconButton(onClick = onNotes) {
-                        Icon(Icons.Default.Info, contentDescription = "Notlar")
-                    }
-                    IconButton(onClick = onEdit) {
-                        Icon(Icons.Default.Edit, contentDescription = "Düzenle")
-                    }
+                    HeaderButton(icon = Icons.Default.Info, description = "Notlar", onClick = onNotes)
+                    HeaderButton(icon = Icons.Default.Edit, description = "Düzenle", onClick = onEdit)
                 }
             )
         },
@@ -208,18 +204,11 @@ fun DetailScreen(
             }
 
             item(key = "tabs", span = { GridItemSpan(maxLineSpan) }) {
-                TabRow(selectedTabIndex = tab) {
-                    Tab(
-                        selected = tab == 0,
-                        onClick = { tab = 0 },
-                        text = { Text("Fotoğraflar (${photos.size})") }
-                    )
-                    Tab(
-                        selected = tab == 1,
-                        onClick = { tab = 1 },
-                        text = { Text("Bakım (${records.size})") }
-                    )
-                }
+                SegmentedTabs(
+                    options = listOf("Fotoğraflar (${photos.size})", "Bakım (${records.size})"),
+                    selected = tab,
+                    onSelect = { tab = it }
+                )
             }
 
             if (tab == 0) {
@@ -361,7 +350,7 @@ private fun MaintenanceRow(
 @Composable
 private fun TreeHeader(tree: Tree, latinName: String?) {
     Column(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-        Text(tree.name, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        // Bitkinin adı üst başlıkta; burada Latince ad ve dikim tarihi.
         if (!latinName.isNullOrBlank()) {
             Text(latinName, style = MaterialTheme.typography.bodyMedium, fontStyle = FontStyle.Italic)
         }
