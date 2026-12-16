@@ -1,5 +1,61 @@
 # Değişiklik Notları
 
+## 0.21.0 (versionCode 22)
+
+Arayüz:
+- **Ana sayfa sadeleşti:** Bitkilerin uzun listesi yerine "Bahçem" altında üç büyük kart: Ağaçlar, Çiçekler, Bostan. Her kartta o gruptaki gerçek bitkilerin küçük bahçe çizimi (Bahçe Oyunu çizimleriyle), bitki ve tür sayısı, varsa "2 iş gecikti" / "Bugün 1 iş" etiketi. Bitki yokken örnek bitkiler soluk görünür. Arama sürerken tüm gruplardan eşleşen bitkiler tek listede çıkar
+- **Kategori sayfası:** Karta dokununca o grubun sayfası açılır. Bitkiler türlerine göre kümelenir: her tür bir kart (türün çizimi, adı, bitki sayısı) ve altında o türün bitkileri satır satır (kapak fotoğrafı ya da çizim, konum, gecikmiş/bugün etiketi). Türü belirtilmeyenler en sonda. Buradaki + ile açılan yeni bitki formunda kategori önceden seçili gelir
+- **Türler sayfası:** Her tür bir kart: türün bitki çizimi, adı, İtalik Latince adı ve "3 bitki" etiketi. "Bahçemde" ve "Bitkisi olmayan" diye iki grup. Boşken açıklama, "Yeni tür" düğmesi
+- **Yeni sayfa başlıkları:** Tüm alt sayfalarda (Ayarlar, Türler, Takip, Bahçe Oyunu, bitki sayfası, notlar, kategori ve ekleme formları) aynı başlık: yuvarlak geri/kapat düğmesi, logodaki serif yazıyla büyük başlık, altında kısa bilgi (ör. "7 bitki · 3 tür", "4 iş · 1 gecikmiş"), sağda yuvarlak işlem düğmeleri (düzenle, notlar, sil)
+- Takip ve bitki sayfasındaki sekmeler hap şeklinde seçiciye dönüştü. Bitki sayfasında ad artık yalnızca başlıkta, altında tür ve konum
+
+Geliştirme:
+- Türe göre kümeleme ve kategori sayıları `CategoryLogic.kt`'de, birim testleriyle (tür kaydına göre, yoksa Türkçe harf farkı gözetmeden ada göre)
+- Ekran görüntüleri: 43-47 (kategori sayfası açık/koyu/boş, Türler dolu/boş); ana sayfa görüntüleri yeni tasarımı gösterir
+- Veritabanı değişmedi (sürüm 9)
+
+## 0.20.0 (versionCode 21)
+
+Arayüz:
+- **Ekleme sayfaları yenilendi.** "+" ile açılan tüm sayfalar (yeni bitki, fotoğraf ekle, bakım kaydı, bitki notu, genel not/plan, yeni tür, bakım şablonu) aynı düzende:
+  - Üstte ✕ ve başlık; bakım kaydı, not ve şablonda altında hangi bitki/tür için olduğu yazar
+  - Alanlar başlıklı kartlarda gruplanır ("Ne yapıldı?", "Ürün", "Hatırlatma"...); isteğe bağlı kartlarda başlığın sağında "İsteğe bağlı" yazar
+  - Kaydet düğmesi altta sabittir, sayfa ne kadar uzun olursa olsun başparmakla ulaşılır
+  - Tarihler simgeli, dokunulabilir satırlarda gösterilir
+- **Yeni bitki:** Üstte kapak fotoğrafı alanı ("Galeri" / "Kamera" düğmeleriyle, seçilince önizleme). Kategori çipleri simgeli
+- **Bakım kaydı:** Sonraki tarih seçimi tek kartta: "Yok, 1 hafta, 3 hafta, 1 ay, 3 ay, 1 yıl" çiplerinden seçilen işaretli görünür, tarih "· 21 gün sonra" gibi yazılır. Ayrı "temizle" düğmesi yerine "Yok" çipi
+- **Fotoğraf ekle:** Gizli kalan sağ üst ✓ yerine altta "Fotoğrafı ekle" düğmesi. Bitki sayfasındaki + artık alttan açılan "Galeriden seç / Kamerayla çek" seçimini gösterir
+- **Bitki notu ve genel not** küçük pencere yerine tam ekran açılır. Genel notta seçilen fotoğraf önizlenir, "Değiştir" / "Kaldır" ile değiştirilebilir
+- **Bakım şablonu** tam ekran açılır, sıklık "Her 3 hafta" diye cümle olarak okunur
+- **Tür:** Bilgi ve şablonlar iki kartta, şablonlar simgeli satırlar. Yazılan ad katalogdakiyle birebir aynıysa öneri gösterilmez
+- **Ayarlar sadeleşti:** Dört kısa grup (Bahçe, Hava durumu, Bildirimler, Yedekleme), her satırda simge ve tek satırlık açıklama. Uzun açıklamalar kaldırıldı. Bildirimler kapalıyken saat ve "Şimdi kontrol et" soluk görünür. Telefonda bildirimler kapalıysa kırmızı uyarı satırı çıkar. Sürüm en altta küçük yazı
+
+Geliştirme:
+- Ortak form parçaları `FormKit.kt`'de (FormScaffold, FormSection, PickerRow, ChoiceChip, SettingsGroup/Row) ve material-icons-core'da olmayan birkaç simge (kamera, galeri, yaprak, saat, bulut)
+- Formlar ve Ayarlar ViewModel'den ayrı görünüm fonksiyonlarına bölündü (TreeFormContent, MaintenanceFormContent, SettingsContent...)
+- Ekran görüntüleri: 28-42 (ekleme sayfaları, fotoğraf kaynağı seçimi, Ayarlar; açık ve koyu tema)
+- Veritabanı değişmedi (sürüm 9)
+- Not: 0.19.0 (hava durumu) yanlışlıkla main yerine eski dala birleşmişti; bu sürümle birlikte main'e gelir
+
+## 0.19.0 (versionCode 20)
+
+Yeni:
+- **Hava durumu:** Ayarlar > Hava durumu > Konum'dan il ya da ilçe aranıp seçilir. Seçilince:
+  - Ana sayfanın üstünde, "Bahçe Takip" yazısının hizasında ve ayarlar düğmesinden önce hava simgesi, sıcaklık ve yer adı görünür ("14° Urla", yanında bulut simgesi)
+  - Ana sayfanın arka planında havaya göre hafif bir animasyon olur: güneşli günde ışıltı, bulutlu havada süzülen bulutlar, yağmur damlaları, kar taneleri, sis bantları, açık gecede yıldızlar. İçeriğin okunurluğunu bozmayacak kadar soluktur
+  - Bahçe Oyunu tarihe dayalı süs havası yerine gerçek havayı kullanır; gece/gündüz de gün doğumu ve batımına göre belirlenir
+- Ayarlar'daki "Animasyonlar" anahtarı ana sayfadaki hava animasyonunu da kapsar
+
+Gizlilik ve veri:
+- Hava bilgisi Open-Meteo'dan alınır (ücretsiz, hesap ya da anahtar gerekmez). Yalnızca seçilen yerin yaklaşık koordinatı (2 basamak, yaklaşık 1 km) gönderilir; telefonun konumu (GPS) kullanılmaz, konum izni istenmez
+- Konum girilmemişse hiçbir istek yapılmaz. Uygulamaya internet izni eklendi; başka hiçbir veri gönderilmez
+- Hava en fazla saatte bir yenilenir ve telefonda saklanır; internet yoksa son alınan veri 6 saate kadar gösterilir
+- Konum yedeğe yazılır ve geri yüklenir (eski yedeklerde konum yoksa mevcut konum korunur). Veritabanı değişmedi (sürüm 9)
+
+Geliştirme:
+- Hava kodlarının çevrilmesi, yanıtların okunması, yenileme süresi ve gündüz/gece düzeltmesi `WeatherLogic.kt`'de, birim testleriyle
+- Ekran görüntüleri: ana sayfa yağmurlu, güneşli, karlı ve koyu temada gece; sisli bahçe
+
 ## 0.18.0 (versionCode 19)
 
 Yeni:

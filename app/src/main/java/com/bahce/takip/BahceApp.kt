@@ -4,6 +4,7 @@ import android.app.Application
 import com.bahce.takip.data.AppDatabase
 import com.bahce.takip.data.PhotoStorage
 import com.bahce.takip.data.SettingsRepository
+import com.bahce.takip.data.WeatherRepository
 import com.bahce.takip.data.TreeRepository
 import com.bahce.takip.reminders.NotificationHelper
 import com.bahce.takip.reminders.ReminderScheduler
@@ -22,6 +23,7 @@ class BahceApp : Application() {
     }
 
     val settings: SettingsRepository by lazy { SettingsRepository(this) }
+    val weather: WeatherRepository by lazy { WeatherRepository(settings) }
 
     override fun onCreate() {
         super.onCreate()

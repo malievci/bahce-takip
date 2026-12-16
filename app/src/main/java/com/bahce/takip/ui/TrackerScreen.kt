@@ -16,6 +16,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.foundation.background
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -99,13 +101,10 @@ internal fun TrackerContent(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Takip") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
-                    }
-                }
+            ScreenHeader(
+                title = "Takip",
+                subtitle = trackerSubtitle(tasks),
+                onBack = onBack
             )
         },
         floatingActionButton = {
@@ -117,18 +116,12 @@ internal fun TrackerContent(
         }
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-            TabRow(selectedTabIndex = tab) {
-                Tab(
-                    selected = tab == 0,
-                    onClick = { tab = 0 },
-                    text = { Text("Yapılacaklar (${tasks.size})") }
-                )
-                Tab(
-                    selected = tab == 1,
-                    onClick = { tab = 1 },
-                    text = { Text("Genel notlar (${notes.size})") }
-                )
-            }
+            SegmentedTabs(
+                options = listOf("Yapılacaklar (${tasks.size})", "Genel notlar (${notes.size})"),
+                selected = tab,
+                onSelect = { tab = it },
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+            )
             if (tab == 0) {
                 TaskList(
                     tasks = tasks,
@@ -237,7 +230,6 @@ private fun GeneralList(notes: List<GeneralNote>, onLong: (GeneralNote) -> Unit)
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun GeneralNoteDialog(
     onSave: (String, String, String, Uri?) -> Unit,
@@ -246,63 +238,31 @@ private fun GeneralNoteDialog(
     var kind by rememberSaveable { mutableStateOf(GeneralKind.NOT) }
     var dateIso by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
     var text by rememberSaveable { mutableStateOf("") }
-    var photo by remember { mutableStateOf<Uri?>(null) }
+    var photo by rememberSaveable { mutableStateOf<Uri?>(null) }
     var showPicker by rememberSaveable { mutableStateOf(false) }
 
     val picker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
     ) { uri -> if (uri != null) photo = uri }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Genel not") },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(GeneralKind.NOT, GeneralKind.PLAN).forEach { k ->
-                        FilterChip(
-                            selected = kind == k,
-                            onClick = { kind = k },
-                            label = { Text(GeneralKind.label(k)) }
-                        )
-                    }
-                }
-                ActionButton(
-                    text = "Tarih: ${formatDate(dateIso)}",
-                    onClick = { showPicker = true },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it },
-                    label = { Text("Metin") },
-                    minLines = 3,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                ActionButton(
-                    text = if (photo == null) "Fotoğraf ekle" else "Fotoğrafı değiştir",
-                    onClick = {
-                        picker.launch(
-                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                        )
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(
-                enabled = text.isNotBlank() || photo != null,
-                onClick = { onSave(kind, dateIso, text.trim(), photo) }
-            ) { Text("Kaydet") }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Vazgeç") }
-        }
-    )
+    FullScreenForm(onDismiss = onDismiss) {
+        GeneralNoteFormContent(
+            kind = kind,
+            onKindChange = { kind = it },
+            dateIso = dateIso,
+            onPickDate = { showPicker = true },
+            text = text,
+            onTextChange = { text = it },
+            photo = photo,
+            hasPhoto = photo != null,
+            onPickPhoto = {
+                picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            },
+            onRemovePhoto = { photo = null },
+            onCancel = onDismiss,
+            onSave = { onSave(kind, dateIso, text.trim(), photo) }
+        )
+    }
 
     if (showPicker) {
         AppDatePickerDialog(
@@ -313,6 +273,115 @@ private fun GeneralNoteDialog(
             },
             onDismiss = { showPicker = false }
         )
+    }
+}
+
+/**
+ * Genel not formunun görünümü: not mu plan mı, tarih, metin ve isteğe bağlı fotoğraf.
+ * [hasPhoto] true, [photo] null ise (testlerde) fotoğraf alanı boş önizleme olarak çizilir.
+ */
+@Composable
+internal fun GeneralNoteFormContent(
+    kind: String,
+    onKindChange: (String) -> Unit,
+    dateIso: String,
+    onPickDate: () -> Unit,
+    text: String,
+    onTextChange: (String) -> Unit,
+    photo: Any?,
+    hasPhoto: Boolean,
+    onPickPhoto: () -> Unit,
+    onRemovePhoto: () -> Unit,
+    onCancel: () -> Unit,
+    onSave: () -> Unit
+) {
+    val isPlan = kind == GeneralKind.PLAN
+    FormScaffold(
+        title = if (isPlan) "Yeni plan" else "Yeni genel not",
+        onClose = onCancel,
+        saveText = "Kaydet",
+        saveEnabled = text.isNotBlank() || hasPhoto,
+        onSave = onSave
+    ) {
+        FormSection(title = null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ChoiceChip(
+                    text = "Not",
+                    selected = !isPlan,
+                    onClick = { onKindChange(GeneralKind.NOT) },
+                    modifier = Modifier.weight(1f)
+                )
+                ChoiceChip(
+                    text = "Plan",
+                    selected = isPlan,
+                    onClick = { onKindChange(GeneralKind.PLAN) },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            PickerRow(
+                icon = Icons.Default.DateRange,
+                label = if (isPlan) "Planlanan tarih" else "Tarih",
+                value = formatDate(dateIso),
+                onClick = onPickDate
+            )
+            OutlinedTextField(
+                value = text,
+                onValueChange = onTextChange,
+                label = { Text(if (isPlan) "Plan" else "Not") },
+                placeholder = {
+                    Text(if (isPlan) "örn. Sonbaharda iki fidan dikilecek" else "Bahçeyle ilgili gözleminiz...")
+                },
+                minLines = 4,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        FormSection(title = "Fotoğraf", optional = true) {
+            if (hasPhoto) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(180.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f))
+                ) {
+                    if (photo != null) {
+                        AsyncImage(
+                            model = photo,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = onPickPhoto, modifier = Modifier.weight(1f)) {
+                        Text("Değiştir")
+                    }
+                    OutlinedButton(onClick = onRemovePhoto, modifier = Modifier.weight(1f)) {
+                        Text("Kaldır", color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            } else {
+                PickerRow(
+                    icon = AppIcons.Gallery,
+                    label = "Galeriden",
+                    value = "Fotoğraf seç",
+                    onClick = onPickPhoto
+                )
+            }
+        }
+    }
+}
+
+/** Takip başlığının alt satırı. */
+private fun trackerSubtitle(tasks: List<TaskItem>): String {
+    val overdue = tasks.count { t -> t.record.nextDueDate?.let { daysUntil(it) < 0 } == true }
+    return when {
+        tasks.isEmpty() -> "Bekleyen iş yok"
+        overdue > 0 -> "${tasks.size} iş · $overdue gecikmiş"
+        else -> "${tasks.size} iş bekliyor"
     }
 }
 

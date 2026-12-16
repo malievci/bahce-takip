@@ -6,6 +6,9 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,27 +18,26 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -47,14 +49,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.content.FileProvider
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
 import coil.compose.AsyncImage
 import com.bahce.takip.data.Category
-import com.bahce.takip.data.Tree
 import com.bahce.takip.data.Species
+import com.bahce.takip.data.Tree
 import com.bahce.takip.data.speciesDisplayName
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -68,11 +75,27 @@ private data class TemplateOffer(
     val count: Int
 )
 
+/** Bitki formunda girilen değerler. */
+data class TreeInput(
+    val name: String,
+    val species: Species?,
+    val location: String?,
+    val dateIso: String,
+    val coverUri: Uri?,
+    val coverFromCamera: Boolean,
+    val category: String
+)
+
 /** treeId null ise yeni bitki, doluysa o bitkinin düzenlenmesi. */
 @Composable
-fun TreeFormScreen(vm: TreeViewModel, treeId: Long?, onBack: () -> Unit) {
+fun TreeFormScreen(
+    vm: TreeViewModel,
+    treeId: Long?,
+    onBack: () -> Unit,
+    initialCategory: String? = null
+) {
     if (treeId == null) {
-        TreeForm(vm = vm, existing = null, onBack = onBack)
+        TreeForm(vm = vm, existing = null, onBack = onBack, initialCategory = initialCategory)
     } else {
         val existing by produceState<Tree?>(initialValue = null, treeId) {
             value = vm.tree(treeId).first()
@@ -88,9 +111,115 @@ fun TreeFormScreen(vm: TreeViewModel, treeId: Long?, onBack: () -> Unit) {
     }
 }
 
+/** Kaydetme ve şablon önerisi; görünüm [TreeFormContent]'tedir. */
+@Composable
+private fun TreeForm(
+    vm: TreeViewModel,
+    existing: Tree?,
+    onBack: () -> Unit,
+    initialCategory: String? = null
+) {
+    val speciesList by vm.species.collectAsState()
+    var offer by remember { mutableStateOf<TemplateOffer?>(null) }
+    // Kayıt sürerken düğme kilitlenir, iki kez basılınca bitki iki kez eklenmez.
+    var saving by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    TreeFormContent(
+        existing = existing,
+        speciesList = speciesList,
+        saving = saving,
+        onBack = onBack,
+        initialCategory = initialCategory?.takeIf { it in Category.all } ?: Category.AGAC,
+        onCreateSpecies = { name, latin, onCreated ->
+            val duplicate = speciesList.firstOrNull { it.name.equals(name, ignoreCase = true) }
+            if (duplicate != null) {
+                onCreated(duplicate.id)
+            } else {
+                vm.saveSpecies(Species(name = name, latinName = latin), onCreated)
+            }
+        },
+        onSave = { input ->
+            saving = true
+            if (existing == null) {
+                vm.addTree(
+                    input.name,
+                    input.species,
+                    input.location,
+                    input.dateIso,
+                    input.coverUri,
+                    input.coverFromCamera,
+                    input.category,
+                    onFailure = { saving = false }
+                ) { newTreeId ->
+                    scope.launch {
+                        val selected = input.species
+                        val count = selected?.let { vm.taskCount(it.id) } ?: 0
+                        if (selected != null && count > 0) {
+                            offer = TemplateOffer(newTreeId, selected.id, selected.name, count)
+                        } else {
+                            onBack()
+                        }
+                    }
+                }
+            } else {
+                vm.updateTree(
+                    existing,
+                    input.name,
+                    input.species,
+                    input.location,
+                    input.dateIso,
+                    input.coverUri,
+                    coverFromCamera = input.coverFromCamera,
+                    category = input.category,
+                    onFailure = { saving = false },
+                    onDone = onBack
+                )
+            }
+        }
+    )
+
+    offer?.let { o ->
+        AlertDialog(
+            onDismissRequest = { },
+            title = { Text("Bakım hatırlatıcıları") },
+            text = {
+                Text(
+                    "${o.speciesName} türünün ${o.count} bakım şablonu var. " +
+                        "Bu bitki için bugünden başlayarak hatırlatıcılar eklensin mi?"
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    offer = null
+                    vm.applyTemplatesToTree(o.treeId, o.speciesId, LocalDate.now(), onDone = onBack)
+                }) { Text("Ekle") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    offer = null
+                    onBack()
+                }) { Text("Hayır") }
+            }
+        )
+    }
+}
+
+/**
+ * Bitki formunun görünümü: kapak fotoğrafı, temel bilgiler, yer ve tarih.
+ * ViewModel'e bağlı değildir; ekran görüntüsü testlerinde örnek veriyle çizilir.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TreeForm(vm: TreeViewModel, existing: Tree?, onBack: () -> Unit) {
+internal fun TreeFormContent(
+    existing: Tree?,
+    speciesList: List<Species>,
+    saving: Boolean,
+    onBack: () -> Unit,
+    onSave: (TreeInput) -> Unit,
+    onCreateSpecies: (name: String, latin: String?, onCreated: (Long) -> Unit) -> Unit,
+    initialCategory: String = Category.AGAC
+) {
     var name by rememberSaveable { mutableStateOf(existing?.name ?: "") }
     var speciesId by rememberSaveable { mutableStateOf(existing?.speciesId) }
     var location by rememberSaveable { mutableStateOf(existing?.location ?: "") }
@@ -99,17 +228,13 @@ private fun TreeForm(vm: TreeViewModel, existing: Tree?, onBack: () -> Unit) {
     }
     var coverUri by rememberSaveable { mutableStateOf<Uri?>(null) }
     var coverFromCamera by rememberSaveable { mutableStateOf(false) }
-    var category by rememberSaveable { mutableStateOf(existing?.category ?: Category.AGAC) }
+    var category by rememberSaveable { mutableStateOf(existing?.category ?: initialCategory) }
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
     var showQuickAdd by rememberSaveable { mutableStateOf(false) }
     var expanded by remember { mutableStateOf(false) }
-    var offer by remember { mutableStateOf<TemplateOffer?>(null) }
-    // Kayıt sürerken düğme kilitlenir, iki kez basılınca bitki iki kez eklenmez.
-    var saving by remember { mutableStateOf(false) }
 
-    val scope = rememberCoroutineScope()
-    val speciesList by vm.species.collectAsState()
     val selected = speciesList.firstOrNull { it.id == speciesId }
+    val context = LocalContext.current
 
     val coverPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
@@ -119,8 +244,6 @@ private fun TreeForm(vm: TreeViewModel, existing: Tree?, onBack: () -> Unit) {
             coverFromCamera = false
         }
     }
-
-    val context = LocalContext.current
 
     // Kamera: fotoğraf uygulamanın önbellek klasörüne çekilir, kayıtta kalıcı klasöre kopyalanır.
     // Kamera uygulaması açıkken ekran yeniden oluşturulabileceği için adres kaydedilir.
@@ -151,40 +274,57 @@ private fun TreeForm(vm: TreeViewModel, existing: Tree?, onBack: () -> Unit) {
 
     val preview: Any? = coverUri ?: existing?.coverPhotoPath?.let { File(it) }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(if (existing == null) "Yeni bitki" else "Bitkiyi düzenle") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
-                    }
-                }
+    FormScaffold(
+        title = if (existing == null) "Yeni bitki" else "Bitkiyi düzenle",
+        onClose = onBack,
+        saveText = if (existing == null) "Bitkiyi ekle" else "Kaydet",
+        saveEnabled = name.isNotBlank() && !saving,
+        onSave = {
+            onSave(
+                TreeInput(
+                    name = name.trim(),
+                    species = selected,
+                    location = location.trim().ifBlank { null },
+                    dateIso = dateIso,
+                    coverUri = coverUri,
+                    coverFromCamera = coverFromCamera,
+                    category = category
+                )
             )
         }
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+    ) {
+        CoverPicker(
+            preview = preview,
+            onGallery = {
+                coverPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            },
+            onCamera = { launchCamera() }
+        )
+
+        FormSection(title = "Bitki") {
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
-                label = { Text("İsim *") },
+                label = { Text("İsim") },
+                placeholder = { Text("örn. Bahçe zeytini") },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth()
             )
 
+            Text(
+                "Kategori",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Category.all.forEach { code ->
-                    FilterChip(
+                    ChoiceChip(
+                        text = Category.label(code),
                         selected = category == code,
                         onClick = { category = code },
-                        label = { Text(Category.label(code)) }
+                        icon = categoryIcon(code)
                     )
                 }
             }
@@ -199,7 +339,11 @@ private fun TreeForm(vm: TreeViewModel, existing: Tree?, onBack: () -> Unit) {
                     readOnly = true,
                     singleLine = true,
                     label = { Text("Tür") },
+                    supportingText = {
+                        Text("Türün bakım şablonları bu bitkiye hatırlatıcı olarak eklenebilir")
+                    },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .menuAnchor()
                         .fillMaxWidth()
@@ -226,7 +370,10 @@ private fun TreeForm(vm: TreeViewModel, existing: Tree?, onBack: () -> Unit) {
                     }
                     HorizontalDivider()
                     DropdownMenuItem(
-                        text = { Text("+ Yeni tür ekle") },
+                        text = { Text("Yeni tür ekle", color = MaterialTheme.colorScheme.primary) },
+                        leadingIcon = {
+                            Icon(AppIcons.Leaf, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        },
                         onClick = {
                             expanded = false
                             showQuickAdd = true
@@ -234,93 +381,25 @@ private fun TreeForm(vm: TreeViewModel, existing: Tree?, onBack: () -> Unit) {
                     )
                 }
             }
+        }
 
+        FormSection(title = "Yer ve tarih") {
             OutlinedTextField(
                 value = location,
                 onValueChange = { location = it },
-                label = { Text("Konum (örn. Doğu sıra, 3. bitki)") },
+                label = { Text("Konum") },
+                placeholder = { Text("örn. Doğu sıra, 3. bitki") },
+                leadingIcon = { Icon(Icons.Default.LocationOn, contentDescription = null) },
                 maxLines = 2,
+                shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth()
             )
-
-            ActionButton(
-                text = "Dikim tarihi: ${formatDate(dateIso)}",
-                onClick = { showDatePicker = true },
-                modifier = Modifier.fillMaxWidth()
+            PickerRow(
+                icon = Icons.Default.DateRange,
+                label = "Dikim tarihi",
+                value = formatDate(dateIso),
+                onClick = { showDatePicker = true }
             )
-
-            ActionButton(
-                text = if (preview == null) "Kapak fotoğrafı seç" else "Kapak fotoğrafını değiştir",
-                onClick = {
-                    coverPicker.launch(
-                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                    )
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            ActionButton(
-                text = "Kamera ile çek",
-                onClick = { launchCamera() },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            if (preview != null) {
-                AsyncImage(
-                    model = preview,
-                    contentDescription = "Kapak önizleme",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(200.dp)
-                )
-            }
-
-            Spacer(Modifier.height(8.dp))
-
-            Button(
-                onClick = {
-                    saving = true
-                    if (existing == null) {
-                        vm.addTree(
-                            name.trim(),
-                            selected,
-                            location.trim().ifBlank { null },
-                            dateIso,
-                            coverUri,
-                            coverFromCamera,
-                            category,
-                            onFailure = { saving = false }
-                        ) { newTreeId ->
-                            scope.launch {
-                                val count = selected?.let { vm.taskCount(it.id) } ?: 0
-                                if (selected != null && count > 0) {
-                                    offer = TemplateOffer(newTreeId, selected.id, selected.name, count)
-                                } else {
-                                    onBack()
-                                }
-                            }
-                        }
-                    } else {
-                        vm.updateTree(
-                            existing,
-                            name.trim(),
-                            selected,
-                            location.trim().ifBlank { null },
-                            dateIso,
-                            coverUri,
-                            coverFromCamera = coverFromCamera,
-                            category = category,
-                            onFailure = { saving = false },
-                            onDone = onBack
-                        )
-                    }
-                },
-                enabled = name.isNotBlank() && !saving,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Kaydet")
-            }
         }
     }
 
@@ -339,41 +418,115 @@ private fun TreeForm(vm: TreeViewModel, existing: Tree?, onBack: () -> Unit) {
         QuickSpeciesDialog(
             onSave = { newName, latin ->
                 showQuickAdd = false
-                val duplicate = speciesList.firstOrNull { it.name.equals(newName, ignoreCase = true) }
-                if (duplicate != null) {
-                    speciesId = duplicate.id
-                } else {
-                    vm.saveSpecies(Species(name = newName, latinName = latin)) { newId ->
-                        speciesId = newId
-                    }
-                }
+                onCreateSpecies(newName, latin) { newId -> speciesId = newId }
             },
             onDismiss = { showQuickAdd = false }
         )
     }
+}
 
-    offer?.let { o ->
-        AlertDialog(
-            onDismissRequest = { },
-            title = { Text("Bakım hatırlatıcıları") },
-            text = {
-                Text(
-                    "${o.speciesName} türünün ${o.count} bakım şablonu var. " +
-                        "Bu bitki için bugünden başlayarak hatırlatıcılar eklensin mi?"
+/** Kategori çiplerinin simgesi. */
+private fun categoryIcon(code: String): ImageVector = when (code) {
+    Category.CICEK -> AppIcons.Sparkle
+    Category.BOSTAN -> AppIcons.Drop
+    else -> AppIcons.Leaf
+}
+
+/**
+ * Kapak fotoğrafı alanı. Fotoğraf yoksa kesik çerçeveli boş alan ve "Galeri" / "Kamera"
+ * düğmeleri; varsa fotoğraf ve üzerinde aynı iki düğme.
+ */
+@Composable
+private fun CoverPicker(preview: Any?, onGallery: () -> Unit, onCamera: () -> Unit) {
+    val shape = RoundedCornerShape(24.dp)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(200.dp)
+            .clip(shape)
+            .then(
+                if (preview == null) {
+                    // Opak zemin: arkadaki soluk ikon görseli alanın içinden görünmesin.
+                    Modifier
+                        .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                        .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f))
+                        .border(
+                            BorderStroke(1.5.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.45f)),
+                            shape
+                        )
+                } else {
+                    Modifier
+                }
+            )
+    ) {
+        if (preview != null) {
+            AsyncImage(
+                model = preview,
+                contentDescription = "Kapak fotoğrafı",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+            // Düğmeler fotoğrafın üzerinde de okunsun diye alttan koyulaşan gölge.
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0.5f to Color.Transparent,
+                            1f to Color.Black.copy(alpha = 0.45f)
+                        )
+                    )
+            )
+        } else {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 28.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                IconBadge(
+                    AppIcons.Gallery,
+                    container = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    tint = MaterialTheme.colorScheme.primary
                 )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    offer = null
-                    vm.applyTemplatesToTree(o.treeId, o.speciesId, LocalDate.now(), onDone = onBack)
-                }) { Text("Ekle") }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    offer = null
-                    onBack()
-                }) { Text("Hayır") }
+                Text(
+                    "Kapak fotoğrafı",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+                Text(
+                    "İsteğe bağlı; sonra da eklenebilir",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.75f)
+                )
             }
+        }
+
+        Row(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            CoverButton(AppIcons.Gallery, if (preview == null) "Galeri" else "Değiştir", onGallery)
+            CoverButton(AppIcons.Camera, "Kamera", onCamera)
+        }
+    }
+}
+
+@Composable
+private fun CoverButton(icon: ImageVector, text: String, onClick: () -> Unit) {
+    FilledTonalButton(
+        onClick = onClick,
+        shape = RoundedCornerShape(14.dp),
+        colors = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.95f),
+            contentColor = MaterialTheme.colorScheme.primary
         )
+    ) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(text)
     }
 }

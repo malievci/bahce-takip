@@ -27,7 +27,10 @@ import com.bahce.takip.data.SpeciesCatalog
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun CatalogSuggestions(query: String, onPick: (CatalogEntry) -> Unit) {
-    val matches = remember(query) { SpeciesCatalog.search(query) }
+    // Yazılan ad zaten katalogdaki adla aynıysa öneri gösterilmez.
+    val matches = remember(query) {
+        SpeciesCatalog.search(query).filterNot { it.name.equals(query.trim(), ignoreCase = true) }
+    }
     if (matches.isNotEmpty()) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("Katalogdan öneriler", style = MaterialTheme.typography.labelSmall)

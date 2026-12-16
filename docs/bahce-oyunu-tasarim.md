@@ -32,5 +32,10 @@ Izgara, yerleştirme, taşıma, kaldırma, gerçek ve harici bitki, solma ve can
 - Canlanma: ViewModel bahçedeki gerçek bitkilerin son görülen sağlık durumunu bellekte tutar; solgun/kuruyan iken sağlıklıya dönenler (`revivedTrees`) parselde iki kez parıltıyla gösterilir. Uygulama yeniden açılınca bellek sıfırlanır, ilk görüntülemede canlanma gösterilmez.
 - Ayarlar > "Bahçe Oyunu animasyonları" (DataStore, varsayılan açık, yedeğe yazılmaz): kapalıyken hiçbir şey hareket etmez, canlanma tek bir sabit parıltı karesi olarak görünür.
 
+## Gerçek hava durumu (v0.19.0)
+- Ayarlar'da seçilen yerin havası (`WeatherRepository`, Open-Meteo) varsa Bahçe Oyunu'nda süs havasının yerine geçer (`GardenMoment.of(now, real)`). Gündüz/gece servisin `is_day` bilgisiyle düzeltilir (`timeOfDayWith`).
+- Hava türleri: açık, bulutlu, sisli, yağmurlu, karlı, fırtınalı (WMO kodlarından, `weatherFromCode`). Bulutlu ve sisli havada gökyüzü gridir, yağış yoktur; fırtınada yağmur çizilir.
+- 6 saatten eski ya da başka yere ait veri kullanılmaz; o zaman tarihe dayalı süs havasına dönülür.
+
 ## Sonraki sürümler
-- Aşama 3: puan, süs eşyaları, rozetler, bahçe genişletme (yeni tablolar).
+- Aşama 3 (v0.20.0): puan, süs eşyaları, rozetler, bahçe genişletme (yeni tablolar).

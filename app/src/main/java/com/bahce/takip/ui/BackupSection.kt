@@ -3,12 +3,11 @@ package com.bahce.takip.ui
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.Alignment
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -18,12 +17,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 
-/** Ayarlar ekranındaki "Veri" bölümü: yedek oluşturma ve yedekten geri yükleme. */
+/** Ayarlar'daki yedekleme satırlarının işlemleri. */
+class BackupActions(val export: () -> Unit, val restore: () -> Unit)
+
+/**
+ * Yedek oluşturma ve geri yükleme: dosya seçicileri, onay, bekleme ve sonuç pencereleri.
+ * Satırlar Ayarlar'da çizilir, dokununca dönen [BackupActions] çağrılır.
+ */
 @Composable
-fun BackupSection(vm: SettingsViewModel) {
+fun rememberBackupActions(vm: SettingsViewModel): BackupActions {
     val busy by vm.busy.collectAsState()
     val message by vm.message.collectAsState()
     var pendingRestore by remember { mutableStateOf<Uri?>(null) }
@@ -35,33 +39,6 @@ fun BackupSection(vm: SettingsViewModel) {
     val openLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri -> if (uri != null) pendingRestore = uri }
-
-    Text(
-        text = "Veri",
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp)
-    )
-
-    ListItem(
-        modifier = Modifier.clickable {
-            createLauncher.launch("bahce-yedek-${LocalDate.now()}.zip")
-        },
-        headlineContent = { Text("Yedek oluştur") },
-        supportingContent = {
-            Text("Tüm bitkiler, fotoğraflar, bakım kayıtları, türler ve ayarlar tek dosyada. Dosyayı Drive veya başka bir yere kaydedin.")
-        }
-    )
-
-    ListItem(
-        modifier = Modifier.clickable {
-            openLauncher.launch(arrayOf("application/zip", "application/octet-stream", "*/*"))
-        },
-        headlineContent = { Text("Yedekten geri yükle") },
-        supportingContent = {
-            Text("Yeni telefonda ya da sıfırdan kurulumda verileri geri getirir. Bu telefondaki mevcut veriler silinir.")
-        }
-    )
 
     pendingRestore?.let { uri ->
         AlertDialog(
@@ -86,7 +63,11 @@ fun BackupSection(vm: SettingsViewModel) {
         AlertDialog(
             onDismissRequest = { },
             title = { Text("Lütfen bekleyin") },
-            text = { CircularProgressIndicator() },
+            text = {
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+            },
             confirmButton = { }
         )
     }
@@ -94,11 +75,18 @@ fun BackupSection(vm: SettingsViewModel) {
     message?.let { text ->
         AlertDialog(
             onDismissRequest = { vm.dismissMessage() },
-            title = { Text("Veri") },
+            title = { Text("Yedekleme") },
             text = { Text(text) },
             confirmButton = {
                 TextButton(onClick = { vm.dismissMessage() }) { Text("Tamam") }
             }
+        )
+    }
+
+    return remember(createLauncher, openLauncher) {
+        BackupActions(
+            export = { createLauncher.launch("bahce-yedek-${LocalDate.now()}.zip") },
+            restore = { openLauncher.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) }
         )
     }
 }

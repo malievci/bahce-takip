@@ -2,6 +2,22 @@ package com.bahce.takip.ui
 
 import android.app.Application
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import com.bahce.takip.data.DateSource
+import com.bahce.takip.data.IntervalUnit
+import com.bahce.takip.data.ReminderSettings
+import com.bahce.takip.data.Species
+import com.bahce.takip.data.SpeciesTask
+import com.bahce.takip.data.SpeciesWithCount
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -9,6 +25,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import com.bahce.takip.MainActivity
 import com.bahce.takip.data.Category
+import com.bahce.takip.data.CurrentWeather
 import com.bahce.takip.data.GardenCell
 import com.bahce.takip.data.GeneralKind
 import com.bahce.takip.data.GeneralNote
@@ -136,6 +153,42 @@ class ScreenshotTest {
         )
     }
 
+    // ---- Ana sayfa: hava durumu ----
+
+    private fun weather(kind: Weather, temp: Double, day: Boolean = true, place: String = "Urla, İzmir") =
+        CurrentWeather(place, kind, temp, day, fetchedAt = 0)
+
+    @Test
+    fun anaSayfa_havaYagmurlu() = capture("23_ana_sayfa_yagmurlu") {
+        home(
+            trees = sampleTrees,
+            tasks = listOf(task(sampleTrees[2], MaintenanceType.GUBRELEME, 4)),
+            gardenCount = 5,
+            weather = weather(Weather.YAGMUR, 14.4)
+        )
+    }
+
+    @Test
+    fun anaSayfa_havaAcik() = capture("24_ana_sayfa_gunesli") {
+        home(trees = sampleTrees.take(4), tasks = emptyList(), gardenCount = 2, weather = weather(Weather.ACIK, 27.6))
+    }
+
+    @Test
+    fun anaSayfa_havaKarli() = capture("25_ana_sayfa_karli") {
+        home(trees = sampleTrees.take(4), tasks = emptyList(), gardenCount = 2, weather = weather(Weather.KAR, -2.3, place = "Erzurum"))
+    }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun anaSayfa_havaGeceKoyu() = capture("26_ana_sayfa_gece_koyu") {
+        home(trees = sampleTrees, tasks = emptyList(), gardenCount = 5, weather = weather(Weather.ACIK, 9.0, day = false))
+    }
+
+    @Test
+    fun bahceOyunu_gercekHavaSisli() = capture("27_bahce_sisli") {
+        garden(sampleCells, sampleStatus, moment = GardenMoment(Season.SONBAHAR, TimeOfDay.SABAH, Weather.SISLI))
+    }
+
     // ---- Bahçe Oyunu ----
 
     @Test
@@ -192,6 +245,244 @@ class ScreenshotTest {
         garden(sampleCells, sampleStatus, revived = setOf(1L, 6L))
     }
 
+    // ---- Ekleme sayfaları (+) ----
+
+    private val sampleSpecies = listOf(
+        Species(id = 1, name = "Zeytin", latinName = "Olea europaea"),
+        Species(id = 2, name = "Elma", latinName = "Malus domestica")
+    )
+
+    @Test
+    fun yeniBitki() = capture("28_yeni_bitki") {
+        TreeFormContent(
+            existing = null, speciesList = sampleSpecies, saving = false,
+            onBack = {}, onSave = {}, onCreateSpecies = { _, _, _ -> }
+        )
+    }
+
+    @Test
+    fun bitkiDuzenle() = capture("29_bitki_duzenle") {
+        TreeFormContent(
+            existing = sampleTrees[0].copy(speciesId = 1, location = "Ön bahçe, kapının solu"),
+            speciesList = sampleSpecies, saving = false,
+            onBack = {}, onSave = {}, onCreateSpecies = { _, _, _ -> }
+        )
+    }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun yeniBitki_koyu() = capture("30_yeni_bitki_koyu") {
+        TreeFormContent(
+            existing = null, speciesList = sampleSpecies, saving = false,
+            onBack = {}, onSave = {}, onCreateSpecies = { _, _, _ -> },
+            initialCategory = Category.CICEK
+        )
+    }
+
+    @Test
+    fun bakimYeni() = capture("31_bakim_yeni") {
+        MaintenanceFormContent(
+            treeId = 1, treeName = "Bahçe zeytini", existing = null, saving = false,
+            onBack = {}, onDelete = {}, onSave = {}
+        )
+    }
+
+    @Test
+    fun bakimDuzenle() = capture("32_bakim_duzenle") {
+        val today = LocalDate.now()
+        MaintenanceFormContent(
+            treeId = 1, treeName = "Bahçe zeytini",
+            existing = MaintenanceRecord(
+                id = 5, treeId = 1, type = MaintenanceType.GUBRELEME.name,
+                productName = "Organik solucan gübresi", dose = "2 kg",
+                date = today.toString(), nextDueDate = today.plusWeeks(3).toString(),
+                note = "Yağmurdan önce verildi."
+            ),
+            saving = false, onBack = {}, onDelete = {}, onSave = {}
+        )
+    }
+
+    @Test
+    fun fotografEkle() = capture("33_fotograf_ekle", withBackdrop = false) {
+        FormSurface {
+            AddPhotoContent(
+                image = null, checked = true,
+                dateIso = LocalDate.now().minusDays(3).toString(), source = DateSource.EXIF,
+                note = "", onNoteChange = {}, onPickDate = {}, onCancel = {}, onSave = {}
+            )
+        }
+    }
+
+    @Test
+    fun fotografKaynagi() = capture("34_fotograf_kaynagi") {
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f))) {
+            Surface(
+                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow
+            ) {
+                Column(Modifier.padding(top = 28.dp)) {
+                    PhotoSourceOptions(onGallery = {}, onCamera = {})
+                }
+            }
+        }
+    }
+
+    @Test
+    fun yeniNot() = capture("35_yeni_not", withBackdrop = false) {
+        FormSurface {
+            NoteFormContent(
+                treeName = "Kırmızı gül", dateIso = LocalDate.now().toString(), text = "",
+                onTextChange = {}, onPickDate = {}, onCancel = {}, onSave = {}
+            )
+        }
+    }
+
+    @Test
+    fun genelNotPlan() = capture("36_genel_not_plan", withBackdrop = false) {
+        FormSurface {
+            GeneralNoteFormContent(
+                kind = GeneralKind.PLAN, onKindChange = {},
+                dateIso = LocalDate.now().plusDays(20).toString(), onPickDate = {},
+                text = "Sonbaharda arka bahçeye iki fidan dikilecek.", onTextChange = {},
+                photo = null, hasPhoto = true, onPickPhoto = {}, onRemovePhoto = {},
+                onCancel = {}, onSave = {}
+            )
+        }
+    }
+
+    @Test
+    fun yeniTur() = capture("37_yeni_tur") {
+        SpeciesEditorContent(
+            isNew = true, name = "Zey", onNameChange = {}, latin = "", onLatinChange = {},
+            notes = "", onNotesChange = {}, tasks = emptyList(), treeCount = 0,
+            onBack = {}, onDelete = {}, onSave = {}, onAddTask = {}, onOpenTask = {}, onApply = {}
+        )
+    }
+
+    @Test
+    fun turSablonlu() = capture("38_tur_sablonlu") {
+        SpeciesEditorContent(
+            isNew = false, name = "Zeytin", onNameChange = {}, latin = "Olea europaea", onLatinChange = {},
+            notes = "", onNotesChange = {},
+            tasks = listOf(
+                SpeciesTask(id = 1, speciesId = 1, type = MaintenanceType.SULAMA.name, intervalValue = 2, intervalUnit = IntervalUnit.WEEK.name),
+                SpeciesTask(id = 2, speciesId = 1, type = MaintenanceType.GUBRELEME.name, intervalValue = 3, intervalUnit = IntervalUnit.MONTH.name, productName = "Solucan gübresi", dose = "2 kg"),
+                SpeciesTask(id = 3, speciesId = 1, type = MaintenanceType.BUDAMA.name, intervalValue = 1, intervalUnit = IntervalUnit.YEAR.name)
+            ),
+            treeCount = 2,
+            onBack = {}, onDelete = {}, onSave = {}, onAddTask = {}, onOpenTask = {}, onApply = {}
+        )
+    }
+
+    @Test
+    fun sablonEkle() = capture("39_sablon_ekle", withBackdrop = false) {
+        FormSurface {
+            TaskFormContent(
+                isNew = true, speciesName = "Zeytin",
+                type = MaintenanceType.ILACLAMA.name, onTypeChange = {},
+                valueText = "3", onValueChange = {},
+                unit = IntervalUnit.WEEK.name, onUnitChange = {},
+                product = "Bakırlı ilaç", onProductChange = {}, dose = "", onDoseChange = {},
+                usedTypes = setOf(MaintenanceType.SULAMA.name),
+                onCancel = {}, onDelete = null, onSave = {}
+            )
+        }
+    }
+
+    // ---- Ayarlar ----
+
+    @Composable
+    private fun settings(
+        enabled: Boolean = true,
+        systemEnabled: Boolean = true,
+        location: String? = "Urla, İzmir"
+    ) {
+        SettingsContent(
+            settings = ReminderSettings(enabled = enabled, hour = 9, minute = 0),
+            systemEnabled = systemEnabled, gardenAnimations = true, locationName = location,
+            onBack = {}, onOpenSpecies = {}, onLocation = {}, onAnimationsChange = {},
+            onNotificationsChange = {}, onTime = {}, onOpenSystemSettings = {}, onCheckNow = {},
+            onExport = {}, onRestore = {}
+        )
+    }
+
+    @Test
+    fun ayarlar() = capture("40_ayarlar") { settings() }
+
+    @Test
+    fun ayarlar_telefonBildirimiKapali() = capture("41_ayarlar_uyari") {
+        settings(systemEnabled = false, location = null)
+    }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun ayarlar_koyu() = capture("42_ayarlar_koyu") { settings(enabled = false) }
+
+    // ---- Kategori ve türler ----
+
+    private val orchard = listOf(
+        tree(11, "Bahçe zeytini", "Zeytin", Category.AGAC, "Ön bahçe"),
+        tree(12, "Kapı zeytini", "Zeytin", Category.AGAC, null),
+        tree(13, "Yaşlı zeytin", "Zeytin", Category.AGAC, "Arka bahçe"),
+        tree(14, "Bodur elma", "Elma", Category.AGAC, "Arka bahçe"),
+        tree(15, "Kırmızı elma", "Elma", Category.AGAC, null),
+        tree(16, "Limon", "Limon", Category.AGAC, "Balkon"),
+        tree(17, "Fidan", "", Category.AGAC, "Sera")
+    )
+
+    @Test
+    fun kategori_agaclar() = capture("43_kategori_agaclar") {
+        CategoryContent(
+            category = Category.AGAC, trees = orchard,
+            tasks = listOf(task(orchard[0], MaintenanceType.ILACLAMA, -2, id = 1), task(orchard[3], MaintenanceType.SULAMA, 0, id = 2)),
+            onBack = {}, onOpen = {}, onLongPress = {}, onAdd = {}
+        )
+    }
+
+    @Test
+    fun kategori_bos() = capture("44_kategori_bos") {
+        CategoryContent(
+            category = Category.BOSTAN, trees = emptyList(), tasks = emptyList(),
+            onBack = {}, onOpen = {}, onLongPress = {}, onAdd = {}
+        )
+    }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun kategori_koyu() = capture("45_kategori_cicekler_koyu") {
+        CategoryContent(
+            category = Category.CICEK,
+            trees = listOf(
+                tree(21, "Kırmızı gül", "Gül", Category.CICEK, "Balkon"),
+                tree(22, "Beyaz gül", "Gül", Category.CICEK, null),
+                tree(23, "Lavanta", "Lavanta", Category.CICEK, "Yol kenarı")
+            ),
+            tasks = emptyList(),
+            onBack = {}, onOpen = {}, onLongPress = {}, onAdd = {}
+        )
+    }
+
+    @Test
+    fun turler() = capture("46_turler") {
+        SpeciesListContent(
+            list = listOf(
+                SpeciesWithCount(Species(id = 1, name = "Zeytin", latinName = "Olea europaea"), 3),
+                SpeciesWithCount(Species(id = 2, name = "Elma", latinName = "Malus domestica"), 2),
+                SpeciesWithCount(Species(id = 3, name = "Gül", latinName = "Rosa"), 1),
+                SpeciesWithCount(Species(id = 4, name = "Domates", latinName = "Solanum lycopersicum"), 1),
+                SpeciesWithCount(Species(id = 5, name = "Lavanta", latinName = "Lavandula"), 0),
+                SpeciesWithCount(Species(id = 6, name = "Nar", latinName = null), 0)
+            ),
+            onBack = {}, onOpen = {}
+        )
+    }
+
+    @Test
+    fun turler_bos() = capture("47_turler_bos") {
+        SpeciesListContent(list = emptyList(), onBack = {}, onOpen = {})
+    }
+
     // ---- yardımcılar ----
 
     /** Uygulamadaki gibi: tema, arkada soluk ikon görseli ve ekran. */
@@ -227,7 +518,13 @@ class ScreenshotTest {
     }
 
     @Composable
-    private fun home(trees: List<Tree>, tasks: List<TaskItem>, gardenCount: Int, query: String = "") {
+    private fun home(
+        trees: List<Tree>,
+        tasks: List<TaskItem>,
+        gardenCount: Int,
+        query: String = "",
+        weather: CurrentWeather? = null
+    ) {
         HomeContent(
             trees = trees,
             tasks = tasks,
@@ -238,6 +535,8 @@ class ScreenshotTest {
             onSettings = {},
             onGarden = {},
             onTracker = {},
+            weather = weather,
+            animate = false,
             initialQuery = query
         )
     }

@@ -13,6 +13,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.bahce.takip.data.Category
 
 @Composable
 fun AppNav(
@@ -55,7 +56,22 @@ fun AppNav(
                 onEdit = { id -> nav.navigate("edit/$id") },
                 onSettings = { nav.navigate("settings") },
                 onGarden = { nav.navigate("garden") },
-                onTracker = { nav.navigate("tracker") }
+                onTracker = { nav.navigate("tracker") },
+                onCategory = { code -> nav.navigate("category/$code") }
+            )
+        }
+        composable(
+            route = "category/{code}",
+            arguments = listOf(navArgument("code") { type = NavType.StringType })
+        ) { entry ->
+            val code = entry.arguments?.getString("code") ?: Category.AGAC
+            CategoryScreen(
+                vm = vm,
+                category = code,
+                onBack = { nav.popBackStack() },
+                onOpen = { id -> nav.navigate("tree/$id") },
+                onEdit = { id -> nav.navigate("edit/$id") },
+                onAdd = { nav.navigate("add?category=$code") }
             )
         }
         composable("settings") {
@@ -105,8 +121,20 @@ fun AppNav(
                 onOpenTree = { id -> nav.navigate("tree/$id") }
             )
         }
-        composable("add") {
-            TreeFormScreen(vm = vm, treeId = null, onBack = { nav.popBackStack() })
+        composable(
+            route = "add?category={category}",
+            arguments = listOf(navArgument("category") {
+                type = NavType.StringType
+                nullable = true
+                defaultValue = null
+            })
+        ) { entry ->
+            TreeFormScreen(
+                vm = vm,
+                treeId = null,
+                onBack = { nav.popBackStack() },
+                initialCategory = entry.arguments?.getString("category")
+            )
         }
         composable("edit/{treeId}", arguments = treeArg) { entry ->
             TreeFormScreen(

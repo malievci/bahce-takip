@@ -187,4 +187,19 @@ class BackupParseTest {
         assertNull(parsed.general[2].photoPath)
         assertEquals(7L, parsed.general[2].createdAt)
     }
+
+    @Test
+    fun `hava durumu konumu yedekten geri gelir, eski yedekte yoktur`() {
+        val withLocation = JSONObject(data("[]").toString()).apply {
+            getJSONObject("settings").put(
+                "location",
+                JSONObject().put("name", "Urla, İzmir").put("latitude", 38.32).put("longitude", 26.76)
+            )
+        }
+        assertEquals(
+            WeatherLocation("Urla, İzmir", 38.32, 26.76),
+            parseBackupData(withLocation, emptySet(), photosDir).location
+        )
+        assertNull(parseBackupData(data("[]"), emptySet(), photosDir).location)
+    }
 }

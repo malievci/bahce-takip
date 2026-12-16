@@ -32,7 +32,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -43,7 +42,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -148,20 +146,16 @@ fun DetailScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(tree?.name ?: "") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
-                    }
-                },
+            ScreenHeader(
+                title = tree?.name ?: "",
+                subtitle = listOfNotNull(
+                    tree?.type?.takeIf { it.isNotBlank() },
+                    tree?.location?.takeIf { it.isNotBlank() }
+                ).joinToString(" · ").ifBlank { null },
+                onBack = onBack,
                 actions = {
-                    IconButton(onClick = onNotes) {
-                        Icon(Icons.Default.Info, contentDescription = "Notlar")
-                    }
-                    IconButton(onClick = onEdit) {
-                        Icon(Icons.Default.Edit, contentDescription = "Düzenle")
-                    }
+                    HeaderButton(icon = Icons.Default.Info, description = "Notlar", onClick = onNotes)
+                    HeaderButton(icon = Icons.Default.Edit, description = "Düzenle", onClick = onEdit)
                 }
             )
         },
@@ -210,18 +204,11 @@ fun DetailScreen(
             }
 
             item(key = "tabs", span = { GridItemSpan(maxLineSpan) }) {
-                TabRow(selectedTabIndex = tab) {
-                    Tab(
-                        selected = tab == 0,
-                        onClick = { tab = 0 },
-                        text = { Text("Fotoğraflar (${photos.size})") }
-                    )
-                    Tab(
-                        selected = tab == 1,
-                        onClick = { tab = 1 },
-                        text = { Text("Bakım (${records.size})") }
-                    )
-                }
+                SegmentedTabs(
+                    options = listOf("Fotoğraflar (${photos.size})", "Bakım (${records.size})"),
+                    selected = tab,
+                    onSelect = { tab = it }
+                )
             }
 
             if (tab == 0) {
@@ -276,35 +263,18 @@ fun DetailScreen(
     }
 
     if (showAddChoice) {
-        AlertDialog(
-            onDismissRequest = { showAddChoice = false },
-            title = { Text("Fotoğraf ekle") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ActionButton(
-                        text = "Galeriden seç",
-                        onClick = {
-                            showAddChoice = false
-                            photoPicker.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                            )
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    ActionButton(
-                        text = "Kamera ile çek",
-                        onClick = {
-                            showAddChoice = false
-                            launchCamera()
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
+        PhotoSourceSheet(
+            onGallery = {
+                showAddChoice = false
+                photoPicker.launch(
+                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                )
             },
-            confirmButton = {},
-            dismissButton = {
-                TextButton(onClick = { showAddChoice = false }) { Text("Vazgeç") }
-            }
+            onCamera = {
+                showAddChoice = false
+                launchCamera()
+            },
+            onDismiss = { showAddChoice = false }
         )
     }
 }
@@ -380,7 +350,7 @@ private fun MaintenanceRow(
 @Composable
 private fun TreeHeader(tree: Tree, latinName: String?) {
     Column(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-        Text(tree.name, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        // Bitkinin adı üst başlıkta; burada Latince ad ve dikim tarihi.
         if (!latinName.isNullOrBlank()) {
             Text(latinName, style = MaterialTheme.typography.bodyMedium, fontStyle = FontStyle.Italic)
         }
