@@ -557,7 +557,7 @@ internal fun TaskFormContent(
             }
         }
 
-        FormSection(title = "Ürün", hint = "İsteğe bağlı") {
+        FormSection(title = "Ürün", optional = true) {
             OutlinedTextField(
                 value = product,
                 onValueChange = onProductChange,

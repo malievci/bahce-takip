@@ -254,7 +254,7 @@ internal fun MaintenanceFormContent(
             )
         }
 
-        FormSection(title = "Ürün", hint = "İsteğe bağlı") {
+        FormSection(title = "Ürün", optional = true) {
             OutlinedTextField(
                 value = product,
                 onValueChange = { product = it },
@@ -301,7 +301,7 @@ internal fun MaintenanceFormContent(
             }
         }
 
-        FormSection(title = "Not", hint = "İsteğe bağlı") {
+        FormSection(title = "Not", optional = true) {
             OutlinedTextField(
                 value = note,
                 onValueChange = { note = it },

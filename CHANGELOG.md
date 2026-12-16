@@ -1,5 +1,28 @@
 # Değişiklik Notları
 
+## 0.20.0 (versionCode 21)
+
+Arayüz:
+- **Ekleme sayfaları yenilendi.** "+" ile açılan tüm sayfalar (yeni bitki, fotoğraf ekle, bakım kaydı, bitki notu, genel not/plan, yeni tür, bakım şablonu) aynı düzende:
+  - Üstte ✕ ve başlık; bakım kaydı, not ve şablonda altında hangi bitki/tür için olduğu yazar
+  - Alanlar başlıklı kartlarda gruplanır ("Ne yapıldı?", "Ürün", "Hatırlatma"...); isteğe bağlı kartlarda başlığın sağında "İsteğe bağlı" yazar
+  - Kaydet düğmesi altta sabittir, sayfa ne kadar uzun olursa olsun başparmakla ulaşılır
+  - Tarihler simgeli, dokunulabilir satırlarda gösterilir
+- **Yeni bitki:** Üstte kapak fotoğrafı alanı ("Galeri" / "Kamera" düğmeleriyle, seçilince önizleme). Kategori çipleri simgeli
+- **Bakım kaydı:** Sonraki tarih seçimi tek kartta: "Yok, 1 hafta, 3 hafta, 1 ay, 3 ay, 1 yıl" çiplerinden seçilen işaretli görünür, tarih "· 21 gün sonra" gibi yazılır. Ayrı "temizle" düğmesi yerine "Yok" çipi
+- **Fotoğraf ekle:** Gizli kalan sağ üst ✓ yerine altta "Fotoğrafı ekle" düğmesi. Bitki sayfasındaki + artık alttan açılan "Galeriden seç / Kamerayla çek" seçimini gösterir
+- **Bitki notu ve genel not** küçük pencere yerine tam ekran açılır. Genel notta seçilen fotoğraf önizlenir, "Değiştir" / "Kaldır" ile değiştirilebilir
+- **Bakım şablonu** tam ekran açılır, sıklık "Her 3 hafta" diye cümle olarak okunur
+- **Tür:** Bilgi ve şablonlar iki kartta, şablonlar simgeli satırlar. Yazılan ad katalogdakiyle birebir aynıysa öneri gösterilmez
+- **Ayarlar sadeleşti:** Dört kısa grup (Bahçe, Hava durumu, Bildirimler, Yedekleme), her satırda simge ve tek satırlık açıklama. Uzun açıklamalar kaldırıldı. Bildirimler kapalıyken saat ve "Şimdi kontrol et" soluk görünür. Telefonda bildirimler kapalıysa kırmızı uyarı satırı çıkar. Sürüm en altta küçük yazı
+
+Geliştirme:
+- Ortak form parçaları `FormKit.kt`'de (FormScaffold, FormSection, PickerRow, ChoiceChip, SettingsGroup/Row) ve material-icons-core'da olmayan birkaç simge (kamera, galeri, yaprak, saat, bulut)
+- Formlar ve Ayarlar ViewModel'den ayrı görünüm fonksiyonlarına bölündü (TreeFormContent, MaintenanceFormContent, SettingsContent...)
+- Ekran görüntüleri: 28-42 (ekleme sayfaları, fotoğraf kaynağı seçimi, Ayarlar; açık ve koyu tema)
+- Veritabanı değişmedi (sürüm 9)
+- Not: 0.19.0 (hava durumu) yanlışlıkla main yerine eski dala birleşmişti; bu sürümle birlikte main'e gelir
+
 ## 0.19.0 (versionCode 20)
 
 Yeni:

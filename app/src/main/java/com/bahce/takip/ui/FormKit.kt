@@ -188,11 +188,13 @@ fun FormScaffold(
             )
         },
         bottomBar = {
-            Surface(
-                color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 6.dp,
-                modifier = Modifier.fillMaxWidth()
+            // Opak zemin: gölge yarı saydam yüzeyin altından sızmasın diye gölge yerine ince çizgi.
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
             ) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
                 Box(
                     Modifier
                         .navigationBarsPadding()
@@ -254,12 +256,13 @@ fun FormSurface(content: @Composable () -> Unit) {
 // Kartlar ve satırlar
 // ------------------------------------------------------------------
 
-/** Başlıklı alan grubu. [title] null ise yalnızca kart çizilir. */
+/** Başlıklı alan grubu. [title] null ise yalnızca kart çizilir; [optional] başlığın sağına "İsteğe bağlı" yazar. */
 @Composable
 fun FormSection(
     title: String?,
     modifier: Modifier = Modifier,
     hint: String? = null,
+    optional: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Card(
@@ -274,11 +277,21 @@ fun FormSection(
         ) {
             if (title != null) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        title,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            title,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (optional) {
+                            Text(
+                                "İsteğe bağlı",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                     if (hint != null) {
                         Text(
                             hint,

@@ -435,7 +435,9 @@ private fun CoverPicker(preview: Any?, onGallery: () -> Unit, onCamera: () -> Un
             .clip(shape)
             .then(
                 if (preview == null) {
+                    // Opak zemin: arkadaki soluk ikon görseli alanın içinden görünmesin.
                     Modifier
+                        .background(MaterialTheme.colorScheme.surfaceContainerLowest)
                         .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f))
                         .border(
                             BorderStroke(1.5.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.45f)),

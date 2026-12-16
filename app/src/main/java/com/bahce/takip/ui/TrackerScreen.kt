@@ -346,7 +346,7 @@ internal fun GeneralNoteFormContent(
             )
         }
 
-        FormSection(title = "Fotoğraf", hint = "İsteğe bağlı") {
+        FormSection(title = "Fotoğraf", optional = true) {
             if (hasPhoto) {
                 Box(
                     modifier = Modifier
