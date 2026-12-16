@@ -1,5 +1,25 @@
 # Değişiklik Notları
 
+## 0.18.0 (versionCode 19)
+
+Yeni:
+- **Yaşayan bahçe:** Bahçe Oyunu telefonun tarihine ve saatine göre değişir
+  - Mevsimler: ilkbaharda ağaçlar pembe çiçek açar, yazın meyve verir, sonbaharda yapraklar turuncuya döner ve düşer, kışın yaprak döken ağaçlar çıplak kalır, her yer karla örtülür. Zeytin, limon, çam gibi her dem yeşil ağaçlar kışın da yapraklıdır. Bostan ilkbaharda meyvesiz, kışın dinlenmededir
+  - Günün saati: sabah, öğle, akşam ve gece gökyüzü farklıdır (06-11 sabah, 11-17 öğle, 17-20 akşam, sonra gece). Gece görünümü artık koyu temaya değil saate bağlıdır
+  - Hava: bazı günler yağmurlu, kışın bazı günler karlıdır. Gerçek hava durumu değildir, süs amaçlıdır ve aynı gün hep aynıdır
+  - İlkbahar ve yaz gündüzleri kelebekler uçar, gece ateş böcekleri yanıp söner
+  - Gökyüzünde o anın etiketi görünür ("Kış · Öğle · Karlı")
+- **Canlanma:** Solgun ya da kuruyan bir bitkinin bakımı yapılıp bahçeye dönülünce bitki parıltıyla canlanır
+- **Ayarlar > Bahçe Oyunu animasyonları:** Sallanma, yağmur, kar, kelebek ve ateş böceği animasyonları kapatılabilir; bahçe sabit görünür, pil daha az harcanır. Varsayılan açık
+
+Veri:
+- Veritabanı değişmedi (sürüm 9). Animasyon ayarı telefonda saklanır, yedeğe yazılmaz
+
+Geliştirme:
+- Mevsim, günün saati, hava ve canlanma kuralları `GardenLogic.kt`'de, birim testleriyle
+- Bakım durumu hesabı (`dueStatus`) ViewModel'den `GardenLogic.kt`'ye taşındı
+- Ekran görüntüleri: ilkbahar sabahı, sonbahar akşamı, karlı kış, yağmurlu gün ve canlanma
+
 ## 0.17.0 (versionCode 18)
 
 Yeni:

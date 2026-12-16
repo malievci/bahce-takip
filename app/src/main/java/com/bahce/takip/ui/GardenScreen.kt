@@ -1,5 +1,6 @@
 package com.bahce.takip.ui
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -11,7 +12,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -35,21 +35,49 @@ import com.bahce.takip.data.Category
 import com.bahce.takip.data.Garden
 import com.bahce.takip.data.GardenCell
 import com.bahce.takip.data.PlantHealth
+import com.bahce.takip.data.Season
+import com.bahce.takip.data.TimeOfDay
 import com.bahce.takip.data.Tree
+import com.bahce.takip.data.Weather
 import com.bahce.takip.data.gardenSummary
 import com.bahce.takip.data.plantHealth
+import com.bahce.takip.data.seasonOf
+import com.bahce.takip.data.timeOfDayOf
+import com.bahce.takip.data.weatherOf
+import java.time.LocalDateTime
+import kotlinx.coroutines.delay
 import com.bahce.takip.ui.theme.backdropCardColors
+
+/** Bahçe sahnesinin anı: mevsim, günün saati ve (süs amaçlı) hava. */
+internal data class GardenMoment(val season: Season, val time: TimeOfDay, val weather: Weather) {
+    companion object {
+        fun of(now: LocalDateTime) =
+            GardenMoment(seasonOf(now.toLocalDate()), timeOfDayOf(now.toLocalTime()), weatherOf(now.toLocalDate()))
+    }
+}
 
 /**
  * Bahçe oyunu: 6 x 4 toprak parselinden oluşan, gökyüzü altında çizilmiş bir bahçe.
  * Gerçek bitkiler bakım durumuna göre solar ya da kurur (gecikmiş bakım), harici bitkiler oyuna
  * özeldir ve hiçbir zaman solmaz. Oyundan gerçek bitkilere veri yazılmaz.
+ * Sahne telefonun saatine ve tarihine göre değişir: mevsim, sabah/öğle/akşam/gece, yağmur ya da kar.
  */
 @Composable
 fun GardenScreen(vm: TreeViewModel, onBack: () -> Unit, onOpenTree: (Long) -> Unit) {
     val cells by vm.garden.collectAsState()
     val trees by vm.trees.collectAsState()
     val status by vm.gardenStatus.collectAsState()
+    val revived by vm.revived.collectAsState()
+    val animate by vm.gardenAnimations.collectAsState()
+
+    // Ekran açıkken saat ilerledikçe sahne güncellenir (dakikada bir kontrol).
+    var moment by remember { mutableStateOf(GardenMoment.of(LocalDateTime.now())) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(60_000)
+            moment = GardenMoment.of(LocalDateTime.now())
+        }
+    }
 
     var emptyAt by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     var selectedId by remember { mutableStateOf<Long?>(null) }
@@ -63,6 +91,8 @@ fun GardenScreen(vm: TreeViewModel, onBack: () -> Unit, onOpenTree: (Long) -> Un
         status = status,
         selectedId = selectedId,
         movingId = movingId,
+        moment = moment,
+        revived = revived,
         onBack = onBack,
         onCancelMove = { movingId = null },
         onCellClick = { x, y, cell ->
@@ -89,7 +119,8 @@ fun GardenScreen(vm: TreeViewModel, onBack: () -> Unit, onOpenTree: (Long) -> Un
         onRemove = { cell ->
             vm.removeCell(cell)
             selectedId = null
-        }
+        },
+        animate = animate
     )
 
     emptyAt?.let { (x, y) ->
@@ -113,7 +144,8 @@ fun GardenScreen(vm: TreeViewModel, onBack: () -> Unit, onOpenTree: (Long) -> Un
  * böylece ekran görüntüsü testlerinde örnek veriyle çizilebilir.
  *
  * [status]: bitki id -> en yakın bekleyen işe kalan gün (negatif = gecikmiş).
- * [animate] false ise bitkiler sallanmaz, ateş böcekleri sabit durur (testlerde sabit görüntü için).
+ * [moment]: sahnenin mevsimi, günün saati ve havası. [revived]: bakımı yapılıp yeni canlanan bitkiler.
+ * [animate] false ise hiçbir şey hareket etmez (Ayarlar'dan kapatılınca ve testlerde sabit görüntü için).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -123,6 +155,8 @@ internal fun GardenContent(
     status: Map<Long, Long>,
     selectedId: Long?,
     movingId: Long?,
+    moment: GardenMoment,
+    revived: Set<Long>,
     onBack: () -> Unit,
     onCancelMove: () -> Unit,
     onCellClick: (x: Int, y: Int, cell: GardenCell?) -> Unit,
@@ -174,6 +208,8 @@ internal fun GardenContent(
                 status = status,
                 selectedId = selectedId,
                 movingId = movingId,
+                moment = moment,
+                revived = revived,
                 animate = animate,
                 onCellClick = onCellClick
             )
@@ -193,6 +229,7 @@ internal fun GardenContent(
                     cell = selected,
                     tree = selected.treeId?.let { treeById[it] },
                     daysUntilDue = selected.treeId?.let { status[it] },
+                    moment = moment,
                     onClose = onCloseInfo,
                     onOpenTree = onOpenTree,
                     onMove = { onMove(selected) },
@@ -201,7 +238,8 @@ internal fun GardenContent(
             } else {
                 Text(
                     "Boş toprağa dokunup bitki dikin. Bitkiye dokununca bilgisi açılır. " +
-                        "Bakımı geciken gerçek bitkiler solar, bakım yapılınca yeniden canlanır.",
+                        "Bakımı geciken gerçek bitkiler solar, bakım yapılınca yeniden canlanır. " +
+                        "Bahçe mevsime ve günün saatine göre değişir.",
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
@@ -249,15 +287,20 @@ private fun GardenScene(
     status: Map<Long, Long>,
     selectedId: Long?,
     movingId: Long?,
+    moment: GardenMoment,
+    revived: Set<Long>,
     animate: Boolean,
     onCellClick: (x: Int, y: Int, cell: GardenCell?) -> Unit
 ) {
-    val night = isSystemInDarkTheme()
+    val night = moment.time == TimeOfDay.GECE
+    val winter = moment.season == Season.KIS
     val byPos = cells.associateBy { it.gridX to it.gridY }
 
-    // Sağlıklı bitkiler hafifçe sallanır; gece ateş böcekleri yanıp söner.
+    // Sağlıklı bitkiler hafifçe sallanır; ateş böcekleri yanıp söner; yağmur, kar, yaprak ve
+    // kelebekler [fall] ile döngüsel olarak ilerler.
     val sway: State<Float>
     val glow: State<Float>
+    val fall: State<Float>
     if (animate) {
         val transition = rememberInfiniteTransition(label = "bahce")
         sway = transition.animateFloat(
@@ -272,53 +315,90 @@ private fun GardenScene(
             animationSpec = infiniteRepeatable(tween(1800, easing = LinearEasing), RepeatMode.Reverse),
             label = "ates-bocegi"
         )
+        fall = transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                tween(if (moment.weather == Weather.YAGMUR) 1400 else 9000, easing = LinearEasing)
+            ),
+            label = "dusus"
+        )
     } else {
         sway = remember { mutableFloatStateOf(0f) }
         glow = remember { mutableFloatStateOf(0.6f) }
+        fall = remember { mutableFloatStateOf(0.3f) }
     }
 
-    val grass = if (night) Color(0xFF26412A) else Color(0xFF7CB342)
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
-            .background(grass)
+            .background(grassColor(moment.season, night))
     ) {
-        Canvas(
-            Modifier
-                .fillMaxWidth()
-                .height(72.dp)
-        ) { drawSky(night) }
+        Column {
+            Box {
+                Canvas(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(72.dp)
+                ) { drawSky(moment.time, moment.weather) }
+                Text(
+                    text = listOfNotNull(moment.season.label, moment.time.label, moment.weather.label)
+                        .joinToString(" · "),
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .padding(10.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(Color.Black.copy(alpha = 0.25f))
+                        .padding(horizontal = 10.dp, vertical = 3.dp)
+                )
+            }
 
-        Box {
-            Column(
-                modifier = Modifier.padding(10.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                for (y in 0 until Garden.ROWS) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        for (x in 0 until Garden.COLS) {
-                            val cell = byPos[x to y]
-                            val index = y * Garden.COLS + x
-                            GardenPlot(
-                                cell = cell,
-                                tree = cell?.treeId?.let { treeById[it] },
-                                health = plantHealth(cell?.treeId?.let { status[it] }),
-                                night = night,
-                                seed = index,
-                                selected = cell != null && cell.id == selectedId,
-                                moving = cell != null && cell.id == movingId,
-                                target = cell == null && movingId != null,
-                                sway = { if (index % 2 == 0) sway.value else -sway.value },
-                                onClick = { onCellClick(x, y, cell) },
-                                modifier = Modifier.weight(1f)
-                            )
+            Box {
+                Column(
+                    modifier = Modifier.padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    for (y in 0 until Garden.ROWS) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            for (x in 0 until Garden.COLS) {
+                                val cell = byPos[x to y]
+                                val index = y * Garden.COLS + x
+                                GardenPlot(
+                                    cell = cell,
+                                    tree = cell?.treeId?.let { treeById[it] },
+                                    health = plantHealth(cell?.treeId?.let { status[it] }),
+                                    night = night,
+                                    season = moment.season,
+                                    revived = cell?.treeId?.let { it in revived } == true,
+                                    animate = animate,
+                                    seed = index,
+                                    selected = cell != null && cell.id == selectedId,
+                                    moving = cell != null && cell.id == movingId,
+                                    target = cell == null && movingId != null,
+                                    sway = { if (index % 2 == 0) sway.value else -sway.value },
+                                    onClick = { onCellClick(x, y, cell) },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
                         }
                     }
                 }
+                if (night && moment.weather == Weather.ACIK && !winter) {
+                    Canvas(Modifier.matchParentSize()) { drawFireflies(glow.value) }
+                }
             }
-            if (night) {
-                Canvas(Modifier.matchParentSize()) { drawFireflies(glow.value) }
+        }
+        // Hava ve mevsim süsleri gökyüzü dahil bütün sahnenin üzerinde çizilir.
+        Canvas(Modifier.matchParentSize()) {
+            when {
+                moment.weather == Weather.YAGMUR -> drawRain(fall.value)
+                moment.weather == Weather.KAR -> drawSnowfall(fall.value)
+                moment.season == Season.SONBAHAR -> drawFallingLeaves(fall.value)
+                !night && (moment.season == Season.ILKBAHAR || moment.season == Season.YAZ) ->
+                    drawButterflies(fall.value)
             }
         }
     }
@@ -331,6 +411,9 @@ private fun GardenPlot(
     tree: Tree?,
     health: PlantHealth,
     night: Boolean,
+    season: Season,
+    revived: Boolean,
+    animate: Boolean,
     seed: Int,
     selected: Boolean,
     moving: Boolean,
@@ -352,7 +435,7 @@ private fun GardenPlot(
             .border(if (selected || moving) 2.5.dp else 1.5.dp, highlight, shape)
             .clickable(onClick = onClick)
     ) {
-        Canvas(Modifier.fillMaxSize()) { drawSoil(night, seed) }
+        Canvas(Modifier.fillMaxSize()) { drawSoil(night, seed, winter = season == Season.KIS) }
         if (cell == null) {
             Text(
                 "+",
@@ -370,8 +453,9 @@ private fun GardenPlot(
                     .fillMaxWidth()
                     .fillMaxHeight(0.8f)
             ) {
-                drawPlant(look, health, sway = if (health == PlantHealth.SAGLIKLI) sway() else 0f)
+                drawPlant(look, health, sway = if (health == PlantHealth.SAGLIKLI) sway() else 0f, season = season)
             }
+            if (revived) RevivedSparkle(animate)
             Text(
                 text = tree?.name ?: cell.extraName.orEmpty(),
                 color = Color.White,
@@ -390,12 +474,35 @@ private fun GardenPlot(
     }
 }
 
+/**
+ * Bakımı yapılıp canlanan bitkinin üzerinde parıltı: iki kez açılıp söner.
+ * Animasyon kapalıysa tek bir sabit parıltı karesi gösterilir.
+ */
+@Composable
+private fun BoxScope.RevivedSparkle(animate: Boolean) {
+    val progress = remember { Animatable(if (animate) 0f else 0.35f) }
+    var done by remember { mutableStateOf(false) }
+    if (animate) {
+        LaunchedEffect(Unit) {
+            repeat(2) {
+                progress.snapTo(0f)
+                progress.animateTo(1f, tween(1300, easing = FastOutSlowInEasing))
+            }
+            done = true
+        }
+    }
+    if (!done) {
+        Canvas(Modifier.matchParentSize()) { drawSparkle(progress.value) }
+    }
+}
+
 /** Seçili bitkinin bilgisi: çizim, ad, durum ve işlemler. */
 @Composable
 private fun PlantInfoCard(
     cell: GardenCell,
     tree: Tree?,
     daysUntilDue: Long?,
+    moment: GardenMoment,
     onClose: () -> Unit,
     onOpenTree: (Long) -> Unit,
     onMove: () -> Unit,
@@ -404,7 +511,7 @@ private fun PlantInfoCard(
     val health = plantHealth(daysUntilDue)
     val look = if (tree != null) plantLook(tree.category, tree.type, tree.name)
     else plantLook(null, cell.extraSpecies, cell.extraName)
-    val night = isSystemInDarkTheme()
+    val night = moment.time == TimeOfDay.GECE
 
     Card(shape = RoundedCornerShape(20.dp), colors = backdropCardColors()) {
         Column(Modifier.padding(start = 14.dp, top = 8.dp, end = 4.dp, bottom = 6.dp)) {
@@ -414,8 +521,8 @@ private fun PlantInfoCard(
                         .size(width = 56.dp, height = 64.dp)
                         .clip(RoundedCornerShape(12.dp))
                 ) {
-                    Canvas(Modifier.fillMaxSize()) { drawSoil(night, 1) }
-                    Canvas(Modifier.fillMaxSize()) { drawPlant(look, health) }
+                    Canvas(Modifier.fillMaxSize()) { drawSoil(night, 1, winter = moment.season == Season.KIS) }
+                    Canvas(Modifier.fillMaxSize()) { drawPlant(look, health, season = moment.season) }
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {

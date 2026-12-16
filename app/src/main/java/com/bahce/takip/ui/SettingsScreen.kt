@@ -53,6 +53,7 @@ fun SettingsScreen(
     vm: SettingsViewModel = viewModel()
 ) {
     val settings by vm.settings.collectAsState()
+    val gardenAnimations by vm.gardenAnimations.collectAsState()
     val context = LocalContext.current
     var systemEnabled by remember {
         mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled())
@@ -95,6 +96,16 @@ fun SettingsScreen(
                 headlineContent = { Text("Türler") },
                 supportingContent = {
                     Text("Bitki türlerini, Latince adlarını ve toplu bakım şablonlarını yönetin")
+                }
+            )
+
+            ListItem(
+                headlineContent = { Text("Bahçe Oyunu animasyonları") },
+                supportingContent = {
+                    Text("Bitkilerin sallanması, yağmur, kar, kelebekler ve ateş böcekleri. Kapatılırsa bahçe sabit görünür, pil daha az harcanır.")
+                },
+                trailingContent = {
+                    Switch(checked = gardenAnimations, onCheckedChange = { vm.setGardenAnimations(it) })
                 }
             )
 

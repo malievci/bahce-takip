@@ -15,7 +15,10 @@ import com.bahce.takip.data.Category
 import com.bahce.takip.data.GeneralNote
 import com.bahce.takip.data.GardenCell
 import com.bahce.takip.data.activeDueRecords
-import com.bahce.takip.data.daysUntil
+import com.bahce.takip.data.dueStatus
+import com.bahce.takip.data.PlantHealth
+import com.bahce.takip.data.plantHealth
+import com.bahce.takip.data.revivedTrees
 import com.bahce.takip.data.PlantNote
 import com.bahce.takip.data.Tree
 import com.bahce.takip.data.TreePhoto
@@ -203,15 +206,28 @@ class TreeViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Bitki id -> en yakın bekleyen işe kalan gün (negatif = gecikmiş). Yalnızca bekleyen işi olanlar. */
     val gardenStatus: StateFlow<Map<Long, Long>> = repo.allMaintenanceFlow()
-        .map { records ->
-            records.groupBy { it.treeId }.mapNotNull { (treeId, rs) ->
-                activeDueRecords(rs)
-                    .mapNotNull { r -> r.nextDueDate?.let { daysUntil(it) } }
-                    .minOrNull()
-                    ?.let { treeId to it }
-            }.toMap()
-        }
+        .map { records -> dueStatus(records) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    /** Bahçedeki gerçek bitkilerin son görülen sağlık durumu (canlanmayı fark etmek için). */
+    private var lastGardenHealth: Map<Long, PlantHealth>? = null
+
+    /**
+     * Son görülmesinden bu yana bakımı yapılıp solgun/kuruyan halden sağlıklıya dönen bitkiler.
+     * Bahçe ekranı bunları kısa bir parıltıyla gösterir. Durum bellekte tutulur, uygulama
+     * kapanınca sıfırlanır (ilk açılışta hiçbir bitki "canlanmış" sayılmaz).
+     */
+    val revived: StateFlow<Set<Long>> = combine(repo.garden(), repo.allMaintenanceFlow()) { cells, records ->
+        val status = dueStatus(records)
+        val now = cells.mapNotNull { it.treeId }.associateWith { plantHealth(status[it]) }
+        val before = lastGardenHealth
+        lastGardenHealth = now
+        if (before == null) emptySet() else revivedTrees(before, now)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
+    /** Bahçe Oyunu animasyonları açık mı (Ayarlar). */
+    val gardenAnimations: StateFlow<Boolean> = (application as BahceApp).settings.gardenAnimations
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
     fun placeTree(x: Int, y: Int, treeId: Long) =
         runTask<Unit>("Bitki yerleştirilemedi") { repo.placeCell(x, y, treeId, null, null) }

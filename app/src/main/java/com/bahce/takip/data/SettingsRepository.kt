@@ -26,6 +26,7 @@ class SettingsRepository(private val context: Context) {
         val HOUR = intPreferencesKey("notification_hour")
         val MINUTE = intPreferencesKey("notification_minute")
         val PERMISSION_ASKED = booleanPreferencesKey("notification_permission_asked")
+        val GARDEN_ANIMATIONS = booleanPreferencesKey("garden_animations")
     }
 
     val settings: Flow<ReminderSettings> = context.dataStore.data.map { p ->
@@ -47,6 +48,13 @@ class SettingsRepository(private val context: Context) {
             it[Keys.HOUR] = hour
             it[Keys.MINUTE] = minute
         }
+    }
+
+    /** Bahçe Oyunu animasyonları (sallanma, hava, ateş böcekleri). Varsayılan açık. Yedeğe yazılmaz. */
+    val gardenAnimations: Flow<Boolean> = context.dataStore.data.map { it[Keys.GARDEN_ANIMATIONS] ?: true }
+
+    suspend fun setGardenAnimations(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.GARDEN_ANIMATIONS] = enabled }
     }
 
     /** Bildirim izni açıklaması daha önce gösterildi mi? */
