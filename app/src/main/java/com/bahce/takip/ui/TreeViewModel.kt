@@ -16,6 +16,8 @@ import com.bahce.takip.data.GeneralNote
 import com.bahce.takip.data.GardenCell
 import com.bahce.takip.data.activeDueRecords
 import com.bahce.takip.data.dueStatus
+import com.bahce.takip.data.CurrentWeather
+import com.bahce.takip.data.isUsable
 import com.bahce.takip.data.PlantHealth
 import com.bahce.takip.data.plantHealth
 import com.bahce.takip.data.revivedTrees
@@ -224,6 +226,21 @@ class TreeViewModel(application: Application) : AndroidViewModel(application) {
         lastGardenHealth = now
         if (before == null) emptySet() else revivedTrees(before, now)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
+    private val weatherRepo = (application as BahceApp).weather
+
+    /**
+     * Ayarlardaki konumun hava durumu; konum yoksa ya da veri eskiyse (6 saatten eski) null.
+     * Ana sayfa başlığı, ana sayfa arka planı ve Bahçe Oyunu kullanır.
+     */
+    val weather: StateFlow<CurrentWeather?> = combine(weatherRepo.location, weatherRepo.cached) { loc, cached ->
+        cached.takeIf { isUsable(it, loc, System.currentTimeMillis()) }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Hava durumunu gerekirse yeniler (en fazla saatte bir istek; hata olursa sessizce eski veri kalır). */
+    fun refreshWeather() {
+        viewModelScope.launch { weatherRepo.refresh() }
+    }
 
     /** Bahçe Oyunu animasyonları açık mı (Ayarlar). */
     val gardenAnimations: StateFlow<Boolean> = (application as BahceApp).settings.gardenAnimations

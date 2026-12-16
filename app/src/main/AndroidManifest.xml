@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Hava durumu: yalnızca Ayarlar'da konum girildiyse Open-Meteo'ya istek yapılır -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- Kamera uygulamasını (fotoğraf çekme) çağırabilmek için -->
     <queries>

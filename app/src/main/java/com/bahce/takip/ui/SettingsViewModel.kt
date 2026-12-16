@@ -8,7 +8,9 @@ import com.bahce.takip.BahceApp
 import com.bahce.takip.BuildConfig
 import com.bahce.takip.data.BackupException
 import com.bahce.takip.data.BackupManager
+import com.bahce.takip.data.PlaceResult
 import com.bahce.takip.data.ReminderSettings
+import com.bahce.takip.data.WeatherLocation
 import com.bahce.takip.reminders.ReminderScheduler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -54,6 +56,42 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     fun setGardenAnimations(enabled: Boolean) {
         viewModelScope.launch { repo.setGardenAnimations(enabled) }
+    }
+
+    // ---- Hava durumu konumu ----
+
+    val location: StateFlow<WeatherLocation?> = app.weather.location
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Konum aramasının durumu: arama sürüyor mu, sonuçlar ve hata metni. */
+    data class PlaceSearch(
+        val loading: Boolean = false,
+        val results: List<PlaceResult>? = null,
+        val error: String? = null
+    )
+
+    private val _placeSearch = MutableStateFlow(PlaceSearch())
+    val placeSearch: StateFlow<PlaceSearch> = _placeSearch.asStateFlow()
+
+    fun searchPlaces(query: String) {
+        if (query.isBlank()) return
+        _placeSearch.value = PlaceSearch(loading = true)
+        viewModelScope.launch {
+            _placeSearch.value = try {
+                PlaceSearch(results = app.weather.searchPlaces(query))
+            } catch (e: Exception) {
+                PlaceSearch(error = "Arama yapılamadı. İnternet bağlantısını kontrol edin.")
+            }
+        }
+    }
+
+    fun clearPlaceSearch() {
+        _placeSearch.value = PlaceSearch()
+    }
+
+    fun setLocation(place: PlaceResult?) {
+        clearPlaceSearch()
+        viewModelScope.launch { app.weather.setLocation(place?.toLocation()) }
     }
 
     fun checkNow() {
