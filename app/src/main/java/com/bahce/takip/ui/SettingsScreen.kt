@@ -63,6 +63,7 @@ import com.bahce.takip.data.PlaceResult
 import com.bahce.takip.data.ReminderSettings
 import com.bahce.takip.reminders.needsNotificationPermission
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
