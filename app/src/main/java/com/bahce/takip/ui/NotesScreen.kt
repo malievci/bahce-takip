@@ -14,6 +14,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -98,6 +100,7 @@ fun NotesScreen(vm: TreeViewModel, treeId: Long, onBack: () -> Unit) {
 
     if (adding) {
         NoteDialog(
+            treeName = tree?.name,
             onSave = { date, text ->
                 vm.addNote(treeId, date, text)
                 adding = false
@@ -124,42 +127,23 @@ fun NotesScreen(vm: TreeViewModel, treeId: Long, onBack: () -> Unit) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun NoteDialog(onSave: (String, String) -> Unit, onDismiss: () -> Unit) {
+private fun NoteDialog(treeName: String?, onSave: (String, String) -> Unit, onDismiss: () -> Unit) {
     var dateIso by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
     var text by rememberSaveable { mutableStateOf("") }
     var showPicker by rememberSaveable { mutableStateOf(false) }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Yeni not") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ActionButton(
-                    text = "Tarih: ${formatDate(dateIso)}",
-                    onClick = { showPicker = true },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it },
-                    label = { Text("Not") },
-                    minLines = 3,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(
-                enabled = text.isNotBlank(),
-                onClick = { onSave(dateIso, text.trim()) }
-            ) { Text("Kaydet") }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Vazgeç") }
-        }
-    )
+    FullScreenForm(onDismiss = onDismiss) {
+        NoteFormContent(
+            treeName = treeName,
+            dateIso = dateIso,
+            text = text,
+            onTextChange = { text = it },
+            onPickDate = { showPicker = true },
+            onCancel = onDismiss,
+            onSave = { onSave(dateIso, text.trim()) }
+        )
+    }
 
     if (showPicker) {
         AppDatePickerDialog(
@@ -170,5 +154,44 @@ private fun NoteDialog(onSave: (String, String) -> Unit, onDismiss: () -> Unit) 
             },
             onDismiss = { showPicker = false }
         )
+    }
+}
+
+/** Bitki notu formunun görünümü: tarih ve metin. */
+@Composable
+internal fun NoteFormContent(
+    treeName: String?,
+    dateIso: String,
+    text: String,
+    onTextChange: (String) -> Unit,
+    onPickDate: () -> Unit,
+    onCancel: () -> Unit,
+    onSave: () -> Unit
+) {
+    FormScaffold(
+        title = "Yeni not",
+        subtitle = treeName,
+        onClose = onCancel,
+        saveText = "Notu kaydet",
+        saveEnabled = text.isNotBlank(),
+        onSave = onSave
+    ) {
+        FormSection(title = null) {
+            PickerRow(
+                icon = Icons.Default.DateRange,
+                label = "Tarih",
+                value = formatDate(dateIso),
+                onClick = onPickDate
+            )
+            OutlinedTextField(
+                value = text,
+                onValueChange = onTextChange,
+                label = { Text("Not") },
+                placeholder = { Text("Bitkiyle ilgili gözleminiz...") },
+                minLines = 6,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
     }
 }

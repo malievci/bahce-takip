@@ -32,7 +32,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -43,7 +42,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -276,35 +274,18 @@ fun DetailScreen(
     }
 
     if (showAddChoice) {
-        AlertDialog(
-            onDismissRequest = { showAddChoice = false },
-            title = { Text("Fotoğraf ekle") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ActionButton(
-                        text = "Galeriden seç",
-                        onClick = {
-                            showAddChoice = false
-                            photoPicker.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                            )
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    ActionButton(
-                        text = "Kamera ile çek",
-                        onClick = {
-                            showAddChoice = false
-                            launchCamera()
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
+        PhotoSourceSheet(
+            onGallery = {
+                showAddChoice = false
+                photoPicker.launch(
+                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                )
             },
-            confirmButton = {},
-            dismissButton = {
-                TextButton(onClick = { showAddChoice = false }) { Text("Vazgeç") }
-            }
+            onCamera = {
+                showAddChoice = false
+                launchCamera()
+            },
+            onDismiss = { showAddChoice = false }
         )
     }
 }
